@@ -35,7 +35,7 @@ faylasha xogta, **waxba lama tirtiro**:
 **B. Vercel (website-ka)**
 1. vercel.com → **Add New… → Project** → **Import** `Booskapro/booska-cycle-clock`.
 2. **Project Name:** `booska-cycle-clock` · **Framework Preset:** *Other* · **Build Command:** (ka tag madhan) · **Output Directory:** (ka tag madhan / `.`)
-3. **Deploy.** Website-ku: `https://booskaclock.vercel.app`
+3. **Deploy.** Website-ku: `https://booskapro.github.io`
 4. Commit kasta (adiga ama robot-ka) → Vercel si toos ah ayuu u cusboonaysiiyaa (~30 ilbiriqsi).
 
 > Haddii Vercel uu ku siiyo magac kale (tusaale `booska-cycle-clock-xyz.vercel.app`), ku beddel link-ga `index.html` (canonical/og), `robots.txt` iyo `sitemap.xml` – ama ii sheeg.
