@@ -1,8 +1,8 @@
 {
- "lastWrite": "2026-12-01T05:04:31.221Z",
- "lastRun": "2026-12-01T05:04:31.221Z",
- "block": 978279,
- "price": 60474,
+ "lastWrite": "2026-12-01T23:45:33.780Z",
+ "lastRun": "2026-12-01T23:45:33.780Z",
+ "block": 978394,
+ "price": 59539,
  "sources": {
   "block": "mempool.space",
   "price": "CoinGecko"
