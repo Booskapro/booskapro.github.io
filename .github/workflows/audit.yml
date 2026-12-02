@@ -1,0 +1,35 @@
+name: Booska data audit
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Write the corrected numbers (1) or only report (0)"
+        default: "0"
+permissions:
+  contents: write
+concurrency:
+  group: booska-archive
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Audit against exchange data
+        run: node tools/audit.mjs
+        env:
+          APPLY: ${{ github.event.inputs.apply }}
+      - name: Save (only when apply = 1)
+        if: ${{ github.event.inputs.apply == '1' }}
+        run: |
+          git config user.name "booska-bot"
+          git config user.email "booska-bot@users.noreply.github.com"
+          git add events.json weekly.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "audit: tops/bottoms + weekly closes verified against exchange data"
+          git pull --rebase --quiet
+          git push
