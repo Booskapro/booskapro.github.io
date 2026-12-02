@@ -194,22 +194,38 @@ async function fetchBlock(){
   for(const[u,src]of[["https://mempool.space/api/blocks/tip/height","mempool.space"],["https://blockstream.info/api/blocks/tip/height","blockstream"]]){
     try{const v=parseInt(await getJSON(u),10);if(v>900000){S.block=v;S.tBlock=nowMs();S.liveB=true;S.srcB=src;return true;}}catch(e){}}
   return false;}
+/* ---- correct price: USD spot markets only (no USDT), median of 3 exchanges, outliers dropped ---- */
+const med=a=>{const v=a.filter(x=>x>0).sort((x,y)=>x-y),n=v.length;return !n?null:n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2;};
+const EXCH={
+  Coinbase:{price:async()=>+(await getJSON("https://api.coinbase.com/v2/prices/BTC-USD/spot")).data.amount,
+    days:async()=>(await getJSON("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400")).map(k=>({t:k[0]*1000,h:+k[2],l:+k[1],c:+k[4]}))},
+  Kraken:{price:async()=>{const r=(await getJSON("https://api.kraken.com/0/public/Ticker?pair=XBTUSD")).result;return +Object.values(r)[0].c[0];},
+    days:async()=>{const r=(await getJSON("https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1440")).result;return Object.values(r).find(Array.isArray).map(k=>({t:k[0]*1000,h:+k[2],l:+k[3],c:+k[4]}));}},
+  Bitstamp:{price:async()=>+(await getJSON("https://www.bitstamp.net/api/v2/ticker/btcusd/")).last,
+    days:async()=>(await getJSON("https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=86400&limit=1000")).data.ohlc.map(k=>({t:+k.timestamp*1000,h:+k.high,l:+k.low,c:+k.close}))}};
+const srcLabel=n=>(n.length>1?"Median · ":"")+n.join(", ");
 async function fetchPrice(){
-  const ok=(p,c,src)=>{S.price=p;S.chg=c;S.liveP=true;S.srcP=src;S.tP=nowMs();return true;};
+  const names=Object.keys(EXCH),r=await Promise.allSettled(names.map(n=>EXCH[n].price()));
+  let got=names.map((n,i)=>[n,r[i].status==="fulfilled"&&r[i].value>1000?r[i].value:null]).filter(x=>x[1]);
+  const m0=med(got.map(x=>x[1]));if(got.length>2)got=got.filter(x=>Math.abs(x[1]/m0-1)<0.015); // a market that is off by >1.5% is ignored
+  let m=med(got.map(x=>x[1])),chg=null;
   try{const j=await getJSON("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true");
-    if(j.bitcoin&&j.bitcoin.usd)return ok(j.bitcoin.usd,j.bitcoin.usd_24h_change,"CoinGecko");}catch(e){}
-  try{const j=await getJSON("https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT");if(j.lastPrice)return ok(+j.lastPrice,+j.priceChangePercent,"Binance");}catch(e){}
-  try{const j=await getJSON("https://api.coinbase.com/v2/prices/BTC-USD/spot");if(j.data)return ok(+j.data.amount,null,"Coinbase");}catch(e){}
-  return false;}
+    if(j.bitcoin){chg=j.bitcoin.usd_24h_change;if(!m&&j.bitcoin.usd){m=j.bitcoin.usd;got=[["CoinGecko",m]];}}}catch(e){}
+  if(!m)return false;
+  S.price=Math.round(m*100)/100;S.chg=chg;S.liveP=true;S.srcP=srcLabel(got.map(x=>x[0]));S.pxBy=Object.fromEntries(got);S.tP=nowMs();return true;}
 function putWeek(r){const i=S.weekly.findIndex(x=>x.t===r.t);if(i>=0)S.weekly[i]=r;else if(r.t>S.weekly[S.weekly.length-1].t)S.weekly.push(r);}
 function weeksFromDaily(days){const m=new Map();for(const[ts,p]of days){const w=monday(ts);const r=m.get(w);if(!r)m.set(w,{t:w,o:p,h:p,l:p,c:p});else{r.h=Math.max(r.h,p);r.l=Math.min(r.l,p);r.c=p;}}
   let prev=null;const out=[...m.values()].sort((a,b)=>a.t-b.t);for(const r of out){if(prev)r.o=prev.c;prev=r;}
   if(out.length&&days.length&&dayOf(Math.min(...days.map(d=>d[0])))!==out[0].t)out.shift(); // drop a partial first week
   return out;}
-async function fetchCandles(){ // daily intraday high/low → event detection
-  try{const j=await getJSON("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=200");if(Array.isArray(j)&&j.length){S.candles=j.map(k=>({t:k[0],h:+k[2],l:+k[3],c:+k[4]}));S.srcC="Binance";return true;}}catch(e){}
-  try{const j=await getJSON("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400");if(Array.isArray(j)&&j.length){S.candles=j.map(k=>({t:k[0]*1000,h:+k[2],l:+k[1],c:+k[4]})).sort((a,b)=>a.t-b.t);S.srcC="Coinbase";return true;}}catch(e){}
-  return false;}
+async function fetchCandles(){ // daily intraday high/low → event detection (median of the same 3 USD markets)
+  const names=Object.keys(EXCH),r=await Promise.allSettled(names.map(n=>EXCH[n].days())),by=new Map(),used=[];
+  names.forEach((n,i)=>{const v=r[i].status==="fulfilled"&&r[i].value;if(!Array.isArray(v)||!v.length)return;used.push(n);
+    for(const k of v){if(!(k.l>0&&k.h>0&&k.c>0))continue;const d=dayOf(k.t);let a=by.get(d);if(!a)by.set(d,a=[]);a.push(k);}});
+  if(!used.length)return false;
+  const r2=x=>Math.round(x*100)/100;
+  S.candles=[...by.entries()].sort((a,b)=>a[0]-b[0]).map(([t,a])=>({t,h:r2(med(a.map(x=>x.h))),l:r2(med(a.map(x=>x.l))),c:r2(med(a.map(x=>x.c))),n:a.length}));
+  S.srcC=srcLabel(used);return true;}
 async function fetchWeeks(){ // weekly closes (daily-close based, same basis as the history file)
   let got=false;
   try{const j=await getJSON("https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=365&interval=daily",12000);
@@ -271,6 +287,17 @@ function detectEvents(cands,o){o=o||{};const N=o.now||nowMs(),E=S.events,ch=[],l
      if(w){bot.stage=2;bot.fullAt=iso(w.t+7*DAY);mark(bot,"bottom confirmed (full, ×1.50)");}}}
   if(ch.length)syncFromEvents();return ch;}
 
+/* the current low must always come from exchange data (never a hand-typed number) */
+function verifyBottom(cands,src,o){o=o||{};const N=o.now||nowMs(),tops=evList("top"),bots=evList("bottom"),top=tops[tops.length-1],bot=bots[bots.length-1];
+  if(!bot||bot.status==="broken"||!cands||!cands.length)return null;if(top&&evT(bot)<evT(top))return null;
+  const from=Math.max(top?dayOf(evT(top))+DAY:0,cands[0].t);if(top&&cands[0].t>dayOf(evT(bot)))return null; // data must cover the low
+  let m=null;for(const c of cands)if(c.t>=from&&c.t<=N&&(!m||c.l<m.l))m=c;if(!m)return null;
+  const p=Math.round(m.l),t=iso(m.t);
+  if(bot.p===p&&bot.src===src)return null;
+  if(bot.status==="confirmed"&&p<bot.p*(1-NEW_EXT))return null; // a broken confirmed low is handled by detectEvents
+  (bot.revisions=bot.revisions||[]).push({t:bot.t,p:bot.p,src:bot.src||"?",until:isoT(N)});
+  bot.p=p;if(!String(bot.t).startsWith(t))bot.t=t,bot.precision="day";bot.src=src;bot.updatedAt=isoT(N);delete bot.note;
+  syncFromEvents();return `bottom ${bot.id} verified → ${p} (${src})`;}
 const leftTxt=ms=>{const d=ms/DAY;return d<60?L(`${Math.max(0,Math.round(d))} maalmood`,`${Math.max(0,Math.round(d))} days`):L(`~${Math.round(d/30.44)} bil`,`~${Math.round(d/30.44)} mo`);};
 /* ---------------- signals (shared: page + archive) ---------------- */
 function signals(){

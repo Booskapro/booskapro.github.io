@@ -1124,22 +1124,38 @@ async function fetchBlock(){
   for(const[u,src]of[["https://mempool.space/api/blocks/tip/height","mempool.space"],["https://blockstream.info/api/blocks/tip/height","blockstream"]]){
     try{const v=parseInt(await getJSON(u),10);if(v>900000){S.block=v;S.tBlock=nowMs();S.liveB=true;S.srcB=src;return true;}}catch(e){}}
   return false;}
+/* ---- correct price: USD spot markets only (no USDT), median of 3 exchanges, outliers dropped ---- */
+const med=a=>{const v=a.filter(x=>x>0).sort((x,y)=>x-y),n=v.length;return !n?null:n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2;};
+const EXCH={
+  Coinbase:{price:async()=>+(await getJSON("https://api.coinbase.com/v2/prices/BTC-USD/spot")).data.amount,
+    days:async()=>(await getJSON("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400")).map(k=>({t:k[0]*1000,h:+k[2],l:+k[1],c:+k[4]}))},
+  Kraken:{price:async()=>{const r=(await getJSON("https://api.kraken.com/0/public/Ticker?pair=XBTUSD")).result;return +Object.values(r)[0].c[0];},
+    days:async()=>{const r=(await getJSON("https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1440")).result;return Object.values(r).find(Array.isArray).map(k=>({t:k[0]*1000,h:+k[2],l:+k[3],c:+k[4]}));}},
+  Bitstamp:{price:async()=>+(await getJSON("https://www.bitstamp.net/api/v2/ticker/btcusd/")).last,
+    days:async()=>(await getJSON("https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=86400&limit=1000")).data.ohlc.map(k=>({t:+k.timestamp*1000,h:+k.high,l:+k.low,c:+k.close}))}};
+const srcLabel=n=>(n.length>1?"Median · ":"")+n.join(", ");
 async function fetchPrice(){
-  const ok=(p,c,src)=>{S.price=p;S.chg=c;S.liveP=true;S.srcP=src;S.tP=nowMs();return true;};
+  const names=Object.keys(EXCH),r=await Promise.allSettled(names.map(n=>EXCH[n].price()));
+  let got=names.map((n,i)=>[n,r[i].status==="fulfilled"&&r[i].value>1000?r[i].value:null]).filter(x=>x[1]);
+  const m0=med(got.map(x=>x[1]));if(got.length>2)got=got.filter(x=>Math.abs(x[1]/m0-1)<0.015); // a market that is off by >1.5% is ignored
+  let m=med(got.map(x=>x[1])),chg=null;
   try{const j=await getJSON("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true");
-    if(j.bitcoin&&j.bitcoin.usd)return ok(j.bitcoin.usd,j.bitcoin.usd_24h_change,"CoinGecko");}catch(e){}
-  try{const j=await getJSON("https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT");if(j.lastPrice)return ok(+j.lastPrice,+j.priceChangePercent,"Binance");}catch(e){}
-  try{const j=await getJSON("https://api.coinbase.com/v2/prices/BTC-USD/spot");if(j.data)return ok(+j.data.amount,null,"Coinbase");}catch(e){}
-  return false;}
+    if(j.bitcoin){chg=j.bitcoin.usd_24h_change;if(!m&&j.bitcoin.usd){m=j.bitcoin.usd;got=[["CoinGecko",m]];}}}catch(e){}
+  if(!m)return false;
+  S.price=Math.round(m*100)/100;S.chg=chg;S.liveP=true;S.srcP=srcLabel(got.map(x=>x[0]));S.pxBy=Object.fromEntries(got);S.tP=nowMs();return true;}
 function putWeek(r){const i=S.weekly.findIndex(x=>x.t===r.t);if(i>=0)S.weekly[i]=r;else if(r.t>S.weekly[S.weekly.length-1].t)S.weekly.push(r);}
 function weeksFromDaily(days){const m=new Map();for(const[ts,p]of days){const w=monday(ts);const r=m.get(w);if(!r)m.set(w,{t:w,o:p,h:p,l:p,c:p});else{r.h=Math.max(r.h,p);r.l=Math.min(r.l,p);r.c=p;}}
   let prev=null;const out=[...m.values()].sort((a,b)=>a.t-b.t);for(const r of out){if(prev)r.o=prev.c;prev=r;}
   if(out.length&&days.length&&dayOf(Math.min(...days.map(d=>d[0])))!==out[0].t)out.shift(); // drop a partial first week
   return out;}
-async function fetchCandles(){ // daily intraday high/low → event detection
-  try{const j=await getJSON("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=200");if(Array.isArray(j)&&j.length){S.candles=j.map(k=>({t:k[0],h:+k[2],l:+k[3],c:+k[4]}));S.srcC="Binance";return true;}}catch(e){}
-  try{const j=await getJSON("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400");if(Array.isArray(j)&&j.length){S.candles=j.map(k=>({t:k[0]*1000,h:+k[2],l:+k[1],c:+k[4]})).sort((a,b)=>a.t-b.t);S.srcC="Coinbase";return true;}}catch(e){}
-  return false;}
+async function fetchCandles(){ // daily intraday high/low → event detection (median of the same 3 USD markets)
+  const names=Object.keys(EXCH),r=await Promise.allSettled(names.map(n=>EXCH[n].days())),by=new Map(),used=[];
+  names.forEach((n,i)=>{const v=r[i].status==="fulfilled"&&r[i].value;if(!Array.isArray(v)||!v.length)return;used.push(n);
+    for(const k of v){if(!(k.l>0&&k.h>0&&k.c>0))continue;const d=dayOf(k.t);let a=by.get(d);if(!a)by.set(d,a=[]);a.push(k);}});
+  if(!used.length)return false;
+  const r2=x=>Math.round(x*100)/100;
+  S.candles=[...by.entries()].sort((a,b)=>a[0]-b[0]).map(([t,a])=>({t,h:r2(med(a.map(x=>x.h))),l:r2(med(a.map(x=>x.l))),c:r2(med(a.map(x=>x.c))),n:a.length}));
+  S.srcC=srcLabel(used);return true;}
 async function fetchWeeks(){ // weekly closes (daily-close based, same basis as the history file)
   let got=false;
   try{const j=await getJSON("https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=365&interval=daily",12000);
@@ -1201,6 +1217,17 @@ function detectEvents(cands,o){o=o||{};const N=o.now||nowMs(),E=S.events,ch=[],l
      if(w){bot.stage=2;bot.fullAt=iso(w.t+7*DAY);mark(bot,"bottom confirmed (full, ×1.50)");}}}
   if(ch.length)syncFromEvents();return ch;}
 
+/* the current low must always come from exchange data (never a hand-typed number) */
+function verifyBottom(cands,src,o){o=o||{};const N=o.now||nowMs(),tops=evList("top"),bots=evList("bottom"),top=tops[tops.length-1],bot=bots[bots.length-1];
+  if(!bot||bot.status==="broken"||!cands||!cands.length)return null;if(top&&evT(bot)<evT(top))return null;
+  const from=Math.max(top?dayOf(evT(top))+DAY:0,cands[0].t);if(top&&cands[0].t>dayOf(evT(bot)))return null; // data must cover the low
+  let m=null;for(const c of cands)if(c.t>=from&&c.t<=N&&(!m||c.l<m.l))m=c;if(!m)return null;
+  const p=Math.round(m.l),t=iso(m.t);
+  if(bot.p===p&&bot.src===src)return null;
+  if(bot.status==="confirmed"&&p<bot.p*(1-NEW_EXT))return null; // a broken confirmed low is handled by detectEvents
+  (bot.revisions=bot.revisions||[]).push({t:bot.t,p:bot.p,src:bot.src||"?",until:isoT(N)});
+  bot.p=p;if(!String(bot.t).startsWith(t))bot.t=t,bot.precision="day";bot.src=src;bot.updatedAt=isoT(N);delete bot.note;
+  syncFromEvents();return `bottom ${bot.id} verified → ${p} (${src})`;}
 const leftTxt=ms=>{const d=ms/DAY;return d<60?L(`${Math.max(0,Math.round(d))} maalmood`,`${Math.max(0,Math.round(d))} days`):L(`~${Math.round(d/30.44)} bil`,`~${Math.round(d/30.44)} mo`);};
 /* ---------------- signals (shared: page + archive) ---------------- */
 function signals(){
@@ -1456,7 +1483,7 @@ function renderBotMeter(){const el=$("botMeter");if(!el)return;
     <span class="bm-badge" style="--c:${B[2]}">${B[0]} ${B[1]}</span></div>
   <div class="bm-bar"><div class="bm-fill" style="width:${stage===2?100:pp}%;background:${B[2]}"></div><i class="bm-tick" style="left:${m1}%"></i>
     ${stage<2?`<div class="bm-now" style="left:${pp}%"><b>${usd(p)}</b><span>${L("HADDA","NOW")}</span></div>`:""}</div>
-  <div class="bm-lab"><div><b style="color:var(--gr)">LOW ${usd(lo)}</b><span>${dstr(evT(bot))}</span></div><div style="left:${m1}%"><b>◑ ${usd(c1)}</b><span>× 1.20</span></div><div class="r"><b style="color:var(--gr)">✔ ${usd(c2)}</b><span>× 1.50</span></div></div>
+  <div class="bm-lab"><div><b style="color:var(--gr)">LOW ${usd(lo)}</b><span>${dstr(evT(bot))}${/median/i.test(bot.src||"")?" · Median ("+String(bot.src).replace(/^Median · /,"")+")":/coinbase|kraken|bitstamp/i.test(bot.src||"")?" · "+String(bot.src).split(" ")[0]:""}</span></div><div style="left:${m1}%"><b>◑ ${usd(c1)}</b><span>× 1.20</span></div><div class="r"><b style="color:var(--gr)">✔ ${usd(c2)}</b><span>× 1.50</span></div></div>
   <div class="bm-foot"><span>${goal?L(`Waxaa ka dhiman <b style="color:${B[2]}">${pct((need/p)*100)} (${usd(need)})</b> · toddobaadku wuxuu xirmayaa ${dstr(nextClose)} 23:59 UTC`,`<b style="color:${B[2]}">${pct((need/p)*100)} (${usd(need)})</b> to go · the week closes ${dstr(nextClose)} 23:59 UTC`):L("✔ Bottom-ka wareeggan waa la xaqiijiyay","✔ This cycle's bottom is confirmed")}</span>
     <span>${L("Kalsooni","Confidence")} <b>${conf}/10</b> · ${okT?"✔":"⏳"} ${L(`${months.toFixed(1)} bilood top-ka kadib (≥ 11.5)`,`${months.toFixed(1)} months after the top (≥ 11.5)`)}</span></div>
   <p class="cs" style="margin-top:6px">${L("Xog taariikhi ah (3 wareeg) · ma aha talo maaliyadeed","Historical pattern (3 cycles) · not financial advice")}</p>`;}
@@ -1474,6 +1501,7 @@ function ensureSnap(){document.querySelectorAll(".card").forEach(c=>{if(c.classL
 function snapMeta(card){const txt=q=>{const n=card.querySelector(q);return n?n.textContent.trim():"";};
   if(card.id==="clockCard"||card.classList.contains("cm")){const b=curBlock(),n=Math.floor(b/HALVING_BLOCKS),h=(b-n*HALVING_BLOCKS)/HALVING_BLOCKS*24,[ph,col]=phaseOf(h,true);
     return{tag:`Block ${nf(b)} · ${L("hadda","now")}`,head:[[L("Saacadda Wareegga Bitcoin","Bitcoin Cycle Clock"),null]],clock:true};}
+  if(card.querySelector("#chWeekly"))return{tag:`BTC / USD · ${L("toddobaadle","weekly")}`,head:[[L("Qiimaha Bitcoin · ","Bitcoin price · "),null],[L("3-dii wareeg ee u dambeeyay","the last 3 cycles"),"var(--or)"]]};
   if(card.id==="priceCard")return{tag:`BTC / USD · ${L("hadda","now")}`,head:[[L("Qiimaha Bitcoin","Bitcoin price"),null]]};
   if(card.classList.contains("cd")){const bs=card.querySelectorAll(".cdh .bd"),c=getComputedStyle(card).getPropertyValue("--c").trim();
     return{tag:L("Wareegga Bitcoin · saadaal","Bitcoin cycle · forecast"),head:[[(bs[0]?bs[0].textContent.trim():"")+": ",c||null],[txt(".cdd"),null]]};}
@@ -1483,6 +1511,36 @@ async function svgCanvas(svg,w){const cs=getComputedStyle(document.body);
   const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
   try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});
     const c=document.createElement("canvas");c.width=img.width;c.height=img.height;c.getContext("2d").drawImage(img,0,0);return c;}finally{URL.revokeObjectURL(url);}}
+/* weekly chart → large, clean, log-scale image for snapshots */
+async function wkSnapCanvas(W,H){const box=document.createElement("div");box.style.cssText=`position:fixed;left:-99999px;top:0;width:${W}px;height:${H}px`;document.body.appendChild(box);
+  const FS=Math.round(W/80),F=forecast(),o=WKL;
+  const c=LW.createChart(box,{width:W,height:H,layout:{background:{type:"solid",color:"#0f1522"},textColor:"#aab4c3",fontSize:FS,fontFamily:cssv("--font"),attributionLogo:false},
+    watermark:{visible:true,text:"Booska Cycle Clock",fontSize:Math.round(W/16),color:"rgba(255,255,255,0.05)",horzAlign:"center",vertAlign:"center"},
+    grid:{vertLines:{color:"rgba(255,255,255,0.045)"},horzLines:{color:"rgba(255,255,255,0.045)"}},
+    rightPriceScale:{mode:1,borderVisible:false,scaleMargins:{top:0.14,bottom:0.05}},timeScale:{borderVisible:false,minBarSpacing:0.01,rightOffset:6},crosshair:{mode:2,vertLine:{visible:false},horzLine:{visible:false}},
+    localization:{priceFormatter:p=>p>=1000?"$"+nf(Math.round(p)):p>=1?"$"+p.toFixed(0):"$"+p.toFixed(2)}});
+  const tr=c.addLineSeries({color:"rgba(226,232,240,.75)",lineWidth:3,priceLineVisible:false,lastValueVisible:false,visible:o.tr,crosshairMarkerVisible:false});
+  const fl=c.addLineSeries({color:"#22c55e",lineWidth:3,lineStyle:2,priceLineVisible:false,lastValueVisible:false,visible:o.fl,crosshairMarkerVisible:false});
+  const cs=c.addCandlestickSeries({upColor:"#22c55e",downColor:"#ef4444",borderVisible:false,wickUpColor:"#22c55e",wickDownColor:"#ef4444",priceLineVisible:false,lastValueVisible:false});
+  const td=trendSeriesData(Date.UTC(2010,6,12),nowMs()+300*DAY);tr.setData(td);fl.setData(td.map(p=>({time:p.time,value:p.value*M.floorR})));
+  cs.setData(S.weekly.map(r=>({time:toT(r.t),open:r.o,high:r.h,low:r.l,close:r.c})));
+  cs.setMarkers(eventMarkers().filter(m=>(o.hv||!/^H\d/.test(m.text))&&(o.ev||/^H\d/.test(m.text))).map(m=>({...m,size:2})));
+  const now=S.price||S.weekly[S.weekly.length-1].c;
+  cs.createPriceLine({price:now,color:"#F7931A",lineWidth:2,lineStyle:0,axisLabelVisible:true,title:L("Hadda","Now")});
+  if(o.ath)cs.createPriceLine({price:S.ath,color:"#e5e7eb",lineWidth:1,lineStyle:2,axisLabelVisible:true,title:"ATH"});
+  if(o.cf)cs.createPriceLine({price:S.low*CONF,color:"#fbbf24",lineWidth:1,lineStyle:2,axisLabelVisible:true,title:L("Xaqiijin","Confirm")});
+  if(o.lo)cs.createPriceLine({price:S.low,color:"#22c55e",lineWidth:2,lineStyle:2,axisLabelVisible:true,title:"Low"});
+  c.timeScale().setVisibleRange({from:toT(Date.UTC(2014,5,1)),to:toT(nowMs()+200*DAY)});
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,60))));
+  const cv=c.takeScreenshot();c.remove();box.remove();
+  // legend (top-left)
+  const x=cv.getContext("2d"),k=cv.width/W,items=[[L("Qiimaha (toddobaad)","Price (weekly)"),"#22c55e","c"],o.tr&&["Trend","#e2e8f0","l"],o.fl&&[L("Sagxad","Floor"),"#22c55e","d"],[L("Hadda","Now")+" "+"$"+nf(Math.round(now)),"#F7931A","l"],["LOG","#64748b","t"]].filter(Boolean);
+  x.save();x.scale(k,k);x.font=`600 ${FS}px ${cssv("--font")}`;x.textBaseline="middle";let lx=FS*1.4;const ly=FS*1.6;
+  for(const[t,col,ty]of items){x.strokeStyle=col;x.fillStyle=col;x.lineWidth=3;
+    if(ty==="c"){x.fillRect(lx,ly-FS*.45,FS*.35,FS*.9);x.fillStyle="#ef4444";x.fillRect(lx+FS*.55,ly-FS*.3,FS*.35,FS*.6);lx+=FS*1.3;}
+    else if(ty==="t"){x.fillStyle="#64748b";}else{x.setLineDash(ty==="d"?[FS*.35,FS*.25]:[]);x.beginPath();x.moveTo(lx,ly);x.lineTo(lx+FS*1.4,ly);x.stroke();x.setLineDash([]);lx+=FS*1.8;}
+    x.fillStyle=ty==="t"?"#64748b":"#cbd5e1";x.fillText(t,lx,ly);lx+=x.measureText(t).width+FS*1.6;}
+  x.restore();return cv;}
 const SNAP_SKIP=["snapbtn","pw-exp","pw-x","seg","ch","fline","cm-h","pw-ty","pw-r","pw-n","pw-tip"];
 const cvar=c=>{if(!c)return c;const m=/^var\((--[\w-]+)\)$/.exec(c.trim());return m?getComputedStyle(document.body).getPropertyValue(m[1]).trim():c;};
 async function snapCard(card,btn){
@@ -1490,7 +1548,7 @@ async function snapCard(card,btn){
   btn&&(btn.disabled=true);document.documentElement.classList.add("snapping");const prevTh=document.documentElement.getAttribute("data-theme");document.documentElement.setAttribute("data-theme","dark");await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   try{const meta=snapMeta(card),cs=getComputedStyle(document.body);
     const tmp=null,tgt=card;
-    const png=meta.clock?await svgCanvas(spiralSVG({clean:true}),1500):await htmlToImage.toCanvas(tgt,{pixelRatio:meta.clock?1.6:3,backgroundColor:meta.clock?null:getComputedStyle(card).backgroundColor,skipFonts:true,
+    const wk=!!card.querySelector("#chWeekly");const png=meta.clock?await svgCanvas(spiralSVG({clean:true}),1500):wk?await wkSnapCanvas(2176,860):await htmlToImage.toCanvas(tgt,{pixelRatio:meta.clock?1.6:3,backgroundColor:meta.clock?null:getComputedStyle(card).backgroundColor,skipFonts:true,
       filter:n=>!(n.classList&&SNAP_SKIP.some(k=>n.classList.contains(k)))&&!(n.id&&["clkLive","clkLeg","clkSeg2","clkList"].includes(n.id))&&!(n.tagName==="TABLE"&&card.classList.contains("cm"))});
     if(tmp)tmp.remove();
     const tall=png.height/png.width>0.8,W=tall?1440:2400,H=tall?1800:1350,P=tall?80:112,F=cs.fontFamily;
@@ -1513,7 +1571,7 @@ async function snapCard(card,btn){
     x.strokeStyle="rgba(255,255,255,.08)";x.lineWidth=3;rr(rx,ry,dw,dh,r);x.stroke();}
     // footer
     const fy=H-foot/2+10;x.strokeStyle="rgba(255,255,255,.10)";x.lineWidth=2;x.beginPath();x.moveTo(P,H-foot+20);x.lineTo(W-P,H-foot+20);x.stroke();
-    x.textAlign="left";x.font=`500 32px ${F}`;x.fillStyle="#7d8796";x.fillText(`© ${d.getUTCFullYear()} Booska Cycle Clock`,P,fy+10);
+    
     x.textAlign="right";x.font=`800 44px ${F}`;x.fillStyle="#F7931A";x.fillText("@Booskapro",W-P,fy+10);const tw=x.measureText("@Booskapro").width;
     const bw=58;{const xl=new Path2D("M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z");
       x.save();x.translate(W-P-tw-44,fy-8);x.scale(1.5,1.5);x.fillStyle="#ffffff";x.fill(xl);x.restore();}
@@ -1902,9 +1960,9 @@ async function fetchRange(k){const R=rangeOf(k);
   if(R.arch){PC.note="";return S.weekly.map(w=>({t:w.t,o:w.o,h:w.h,l:w.l,c:w.c}));}
   const c=PC.cache[k];if(c&&nowMs()-c.at<6e4){PC.note=c.note;return c.bars.map(x=>({...x}));}
   let bars=null,src="";
-  try{const j=await getJSON(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${R.b}&limit=${R.n}`);if(Array.isArray(j)&&j.length){bars=j.map(k2=>({t:k2[0],o:+k2[1],h:+k2[2],l:+k2[3],c:+k2[4]}));src="Binance";}}catch(e){}
+  try{const j=await getJSON(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=${R.cb}`);if(Array.isArray(j)&&j.length){bars=j.map(k2=>({t:k2[0]*1000,o:+k2[3],h:+k2[2],l:+k2[1],c:+k2[4]})).sort((a,b)=>a.t-b.t).filter(b=>b.t>=nowMs()-R.n*R.ms);src="Coinbase";}}catch(e){}
   if(!bars)try{const j=await getJSON(`https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=${R.kr}`);const a=j.result&&Object.values(j.result).find(Array.isArray);if(a&&a.length){bars=a.slice(-R.n).map(r=>({t:r[0]*1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4]}));src="Kraken";}}catch(e){}
-  if(!bars)try{const j=await getJSON(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=${R.cb}`);if(Array.isArray(j)&&j.length){bars=j.map(k2=>({t:k2[0]*1000,o:+k2[3],h:+k2[2],l:+k2[1],c:+k2[4]})).sort((a,b)=>a.t-b.t).filter(b=>b.t>=nowMs()-R.n*R.ms);src="Coinbase";}}catch(e){}
+  if(!bars)try{const j=await getJSON(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${R.b}&limit=${R.n}`);if(Array.isArray(j)&&j.length){bars=j.map(k2=>({t:k2[0],o:+k2[1],h:+k2[2],l:+k2[3],c:+k2[4]}));src="Binance";}}catch(e){}
   if(!bars){const span=R.n*R.ms;let w=S.weekly.filter(x=>x.t>=nowMs()-Math.max(span,56*DAY));PC.note=L("offline · xog toddobaadle ah","offline · weekly data");return w.map(x=>({t:x.t,o:x.o,h:x.h,l:x.l,c:x.c}));}
   PC.note="";PC.cache[k]={bars,at:nowMs(),note:""};return bars.map(x=>({...x}));}
 function pcMarkup(full){return`<div class="pw-h"><div class="pw-t"><span class="pw-ic">B</span><b>BTC</b><span class="dot${S.liveP?" on":""}"></span></div>
@@ -1952,8 +2010,11 @@ function pcLive(){const b=PC.bars;if(!b.length||!S.price)return;const R=rangeOf(
   l.c=S.price;l.h=Math.max(l.h,S.price);l.l=Math.min(l.l,S.price);
   for(const w of PC.W){try{if(PC.type==="line")w.area.update({time:toT(l.t),value:l.c});else w.cand.update({time:toT(l.t),open:l.o,high:l.h,low:l.l,close:l.c});}catch(e){}}pcHeader();}
 let lastPI=0;
-function pcSocket(){if(PC.ws)return;try{const ws=new WebSocket("wss://stream.binance.com:9443/ws/btcusdt@miniTicker");PC.ws=ws;
-  ws.onmessage=m=>{try{const d=JSON.parse(m.data);if(d.e!=="24hrMiniTicker")return;S.price=+d.c;S.chg=(+d.c/+d.o-1)*100;S.liveP=true;S.srcP="Binance";S.tP=nowMs();
+function pcSocket(){if(PC.ws)return;try{const ws=new WebSocket("wss://ws-feed.exchange.coinbase.com");PC.ws=ws;
+  ws.onopen=()=>ws.send(JSON.stringify({type:"subscribe",product_ids:["BTC-USD"],channels:["ticker"]}));
+  ws.onmessage=m=>{try{const d=JSON.parse(m.data);if(d.type!=="ticker"||!d.price)return;const px=+d.price;
+    if(S.pxBy){const o=Object.entries(S.pxBy).filter(x=>x[0]!=="Coinbase").map(x=>x[1]);if(o.length&&Math.abs(px/med(o)-1)>0.015)return;} // ignore a bad tick
+    S.price=px;if(+d.open_24h)S.chg=(px/+d.open_24h-1)*100;S.liveP=true;S.srcP="Coinbase · live";S.tP=nowMs();
     if(nowMs()-lastPI>1000){lastPI=nowMs();pcLive();renderLive();try{renderBotMeter();if($("p-maalgashi").classList.contains("on")&&!(document.activeElement&&/^icM|icN$/.test(document.activeElement.id)))invCalc();}catch(e){}}}catch(e){}};
   ws.onclose=()=>{PC.ws=null;setTimeout(pcSocket,10000);};}catch(e){}}
 

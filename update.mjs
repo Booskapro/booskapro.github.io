@@ -22,7 +22,7 @@ const before = JSON.stringify(events.events);
 const ctx = { console, fetch, AbortController, setTimeout, clearTimeout, URLSearchParams, WEEKLY: weekly, EVENTS: events };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, "core.js"), "utf8") +
-  ";globalThis.__={S,buildModel,detectEvents,historyRow,fetchBlock,fetchPrice,putWeek,weeksFromDaily,syncFromEvents,iso,isoT,monday}", ctx);
+  ";globalThis.__={S,buildModel,detectEvents,historyRow,fetchBlock,fetchPrice,putWeek,weeksFromDaily,syncFromEvents,verifyBottom,fetchCandles,iso,isoT,monday}", ctx);
 const X = ctx.__, S = X.S;
 
 async function get(u) { const r = await fetch(u, { headers: { "User-Agent": "booska-cycle-clock" } }); if (!r.ok) throw new Error(u + " " + r.status); return r.headers.get("content-type")?.includes("json") ? r.json() : r.text(); }
@@ -32,18 +32,11 @@ const okB = await X.fetchBlock();
 const okP = await X.fetchPrice();
 if (!okB) { console.error("no block source reachable – nothing written"); process.exit(0); }
 
-// 2) daily candles (intraday high/low + close). Coinbase works from GitHub's US runners; Kraken as backup.
-let candles = [];
-try {
-  const j = await get("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400");
-  candles = j.map(k => ({ t: k[0] * 1000, h: +k[2], l: +k[1], c: +k[4] })).sort((a, b) => a.t - b.t);
-} catch (e) {
-  try {
-    const j = await get("https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1440");
-    const k = Object.values(j.result).find(Array.isArray);
-    candles = k.map(r => ({ t: r[0] * 1000, h: +r[2], l: +r[3], c: +r[4] }));
-  } catch (e2) { console.error("no candle source", e2.message); }
-}
+// 2) daily candles: median of 3 USD spot markets (Coinbase, Kraken, Bitstamp) – the same rule the website uses
+let candles = [], candleSrc = "";
+if (await X.fetchCandles()) { candles = S.candles.map(c => ({ t: c.t, h: c.h, l: c.l, c: c.c })); candleSrc = S.srcC; }
+else console.error("no candle source");
+console.log("price", S.price, S.srcP, "| candles", candles.length, candleSrc);
 // only closed days for the weekly closes; today's partial day is covered by the live price
 const closedDays = candles.filter(c => c.t + 864e5 <= now);
 if (closedDays.length) for (const w of X.weeksFromDaily(closedDays.map(c => [c.t, c.c]))) X.putWeek(w);
@@ -63,6 +56,11 @@ X.syncFromEvents();
 
 // 4) detect events with the shared rules
 const changes = X.detectEvents(closedDays.concat(candles.filter(c => c.t + 864e5 > now)), { block: S.block, price: S.price, now, halvingTime: n => ht[n] || null });
+
+// 4b) the current low is always re-checked against the exchange's daily candles
+//     (a hand-typed or estimated number is replaced by the real exchange low; the old value is kept in revisions)
+const vb = X.verifyBottom(candles, candleSrc, { now });
+if (vb) changes.push(vb);
 
 // 5) refine the hour of new / revised tops & bottoms (Coinbase hourly candles)
 for (const e of S.events) {
