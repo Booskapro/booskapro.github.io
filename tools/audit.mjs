@@ -71,11 +71,14 @@ const W = JSON.parse(fs.readFileSync("weekly.json", "utf8"));
 const monday = t => { const d = new Date(day(t)); const k = (d.getUTCDay() + 6) % 7; return day(t) - k * DAY; };
 const wk = new Map(); for (const d of D) { const m = monday(d.t); const w = wk.get(m); if (!w) wk.set(m, { t: m, o: d.c, h: d.c, l: d.c, c: d.c, n: 1, last: d.t }); else { w.h = Math.max(w.h, d.c); w.l = Math.min(w.l, d.c); w.c = d.c; w.n++; w.last = d.t; } }
 let n = 0, big = [], maxd = 0;
-for (const r of W) { const t = Date.parse(r[0] + "T00:00:00Z"); const w = wk.get(t); if (!w || w.n < 7) continue; n++; const d = (r[4] / w.c - 1) * 100; if (Math.abs(d) > Math.abs(maxd)) maxd = d; if (Math.abs(d) > 1) big.push([r[0], r[4], Math.round(w.c), d.toFixed(2) + "%"]); }
-console.log(`\n=== WEEKLY CLOSES === compared ${n} weeks · max diff ${maxd.toFixed(2)}% · ${big.length} weeks off by >1%`);
-for (const b of big.slice(0, 40)) console.log("  ", b.join("  "));
+const FROM = Date.UTC(2014, 0, 1); // before 2014 Bitstamp was a thin market (Mt.Gox era) – the existing aggregate history is kept
+const byYear = {};
+for (const r of W) { const t = Date.parse(r[0] + "T00:00:00Z"); const w = wk.get(t); if (!w || w.n < 7 || t < FROM) continue; n++; const d = (r[4] / w.c - 1) * 100; if (Math.abs(d) > Math.abs(maxd)) maxd = d; if (Math.abs(d) > 1) { big.push([r[0], r[4], Math.round(w.c), d.toFixed(2) + "%"]); const y = r[0].slice(0, 4); byYear[y] = (byYear[y] || 0) + 1; } }
+console.log(`\n=== WEEKLY CLOSES (2014 →) === compared ${n} weeks · max diff ${maxd.toFixed(2)}% · ${big.length} weeks off by >1%`);
+console.log("  by year:", JSON.stringify(byYear));
+for (const b of big.slice(0, 60)) console.log("  ", b.join("  "));
 if (APPLY) {
-  const full = [...wk.values()].filter(w => w.n === 7).sort((a, b) => a.t - b.t); let prev = null;
+  const full = [...wk.values()].filter(w => w.n === 7 && w.t >= FROM).sort((a, b) => a.t - b.t); let prev = null;
   for (const w of full) { if (prev) w.o = prev.c; prev = w; }
   const byT = new Map(full.map(w => [iso(w.t), w]));
   const out = W.map(r => { const w = byT.get(r[0]); return w ? [r[0], ...[w.o, w.h, w.l, w.c].map(v => v >= 10 ? Math.round(v) : +v.toFixed(2))] : r; });
