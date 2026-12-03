@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: booska-archive
+  group: booska-audit
   cancel-in-progress: false
 jobs:
   audit:

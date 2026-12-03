@@ -6,12 +6,12 @@ on:
 permissions:
   contents: write
   actions: write   # lets a run start the next run (no extra token needed)
-concurrency:
-  group: booska-archive
-  cancel-in-progress: false
 jobs:
   archive:
     runs-on: ubuntu-latest
+    concurrency:
+      group: booska-archive   # only the data job is serialized; the waiting job is not
+      cancel-in-progress: false
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
