@@ -1,5 +1,7 @@
 name: Booska data audit
 on:
+  schedule:
+    - cron: "37 2 * * 1"   # every Monday: full re-check against exchange history, corrections applied
   workflow_dispatch:
     inputs:
       apply:
@@ -22,9 +24,9 @@ jobs:
       - name: Audit against exchange data
         run: node tools/audit.mjs
         env:
-          APPLY: ${{ github.event.inputs.apply }}
+          APPLY: ${{ github.event_name == 'schedule' && '1' || github.event.inputs.apply }}
       - name: Save (only when apply = 1)
-        if: ${{ github.event.inputs.apply == '1' }}
+        if: ${{ github.event_name == 'schedule' || github.event.inputs.apply == '1' }}
         run: |
           git config user.name "booska-bot"
           git config user.email "booska-bot@users.noreply.github.com"
@@ -33,3 +35,5 @@ jobs:
           git commit -m "audit: tops/bottoms + weekly closes verified against exchange data"
           git pull --rebase --quiet
           git push
+      - name: Self-check
+        run: node tools/check.mjs

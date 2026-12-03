@@ -29,6 +29,8 @@ jobs:
           git commit -m "data: $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase --quiet
           git push
+      - name: Self-check (red = something does not add up)
+        run: node tools/check.mjs
   next:
     # self-chain: wait, then start the next run → updates every ~10 min without depending on GitHub's schedule
     needs: archive

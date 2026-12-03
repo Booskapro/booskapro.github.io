@@ -215,7 +215,7 @@ async function fetchPrice(){
   S.price=Math.round(m*100)/100;S.chg=chg;S.liveP=true;S.srcP=srcLabel(got.map(x=>x[0]));S.pxBy=Object.fromEntries(got);S.tP=nowMs();return true;}
 function putWeek(r){const i=S.weekly.findIndex(x=>x.t===r.t);if(i>=0)S.weekly[i]=r;else if(r.t>S.weekly[S.weekly.length-1].t)S.weekly.push(r);}
 function weeksFromDaily(days){const m=new Map();for(const[ts,p,hi,lo]of days){const H=hi||p,Lo=lo||p,w=monday(ts);const r=m.get(w);if(!r)m.set(w,{t:w,o:p,h:H,l:Lo,c:p});else{r.h=Math.max(r.h,H);r.l=Math.min(r.l,Lo);r.c=p;}} // [time, close, high?, low?] → real weekly candles
-  let prev=null;const out=[...m.values()].sort((a,b)=>a.t-b.t);for(const r of out){if(prev)r.o=prev.c;prev=r;}
+  let prev=null;const out=[...m.values()].sort((a,b)=>a.t-b.t);for(const r of out){if(prev)r.o=prev.c;r.h=Math.max(r.h,r.o,r.c);r.l=Math.min(r.l,r.o,r.c);prev=r;}
   if(out.length&&days.length&&dayOf(Math.min(...days.map(d=>d[0])))!==out[0].t)out.shift(); // drop a partial first week
   return out;}
 async function fetchCandles(){ // daily intraday high/low → event detection (median of the same 3 USD markets)

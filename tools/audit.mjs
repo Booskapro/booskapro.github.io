@@ -79,7 +79,7 @@ console.log("  by year:", JSON.stringify(byYear));
 for (const b of big.slice(0, 60)) console.log("  ", b.join("  "));
 if (APPLY) {
   const full = [...wk.values()].filter(w => w.n === 7 && w.t >= FROM).sort((a, b) => a.t - b.t); let prev = null;
-  for (const w of full) { if (prev) w.o = prev.c; prev = w; }
+  for (const w of full) { if (prev) w.o = prev.c; w.h = Math.max(w.h, w.o, w.c); w.l = Math.min(w.l, w.o, w.c); prev = w; } // a candle always contains its open and close
   const byT = new Map(full.map(w => [iso(w.t), w]));
   const out = W.map(r => { const w = byT.get(r[0]); return w ? [r[0], ...[w.o, w.h, w.l, w.c].map(v => v >= 10 ? Math.round(v) : +v.toFixed(2))] : r; });
   for (const w of full) if (!W.some(r => r[0] === iso(w.t)) && w.t > Date.parse(W.at(-1)[0])) out.push([iso(w.t), ...[w.o, w.h, w.l, w.c].map(v => Math.round(v))]);
