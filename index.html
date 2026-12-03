@@ -2094,14 +2094,13 @@ function pcHeader(){const b=PC.bars;if(!b.length)return;const first=b[0].o||b[0]
      hl.innerHTML=PC.bars.length?`${L("Ugu sarreeya","High")} <b>${nf(H)}</b> · ${L("Ugu hooseeya","Low")} <b>${nf(Lo)}</b>`:"";}
     const dot=w.el.querySelector(".pw-t .dot");dot&&(dot.className="dot"+(S.liveP?" on":""));w.el.querySelector(".pw-n").textContent=PC.note;
     w.el.querySelectorAll(".pw-r button").forEach(x=>x.classList.toggle("on",x.dataset.r===PC.range));w.el.querySelectorAll(".pw-ty button").forEach(x=>x.classList.toggle("on",x.dataset.ty===PC.type));}}
-function pcLabels(w){const b=PC.bars;if(!b.length||PC.type==="line"){w.hi.style.display=w.lo.style.display="none";return;} // line view: no in-chart numbers (a line of closes would show a different low) – the true high/low is written under the price
-  const s=w.cand;
+function pcLabels(w){const b=PC.bars;if(!b.length)return;const s=PC.type==="line"?w.area:w.cand;
   // labels sit on what is drawn (line = closes, candles = wicks); the true intraday high/low of the range is always written under the price (.pw-hl)
-  let hi=b[0],lo=b[0];for(const x of b){if((PC.type==="line"?x.c:x.h)>(PC.type==="line"?hi.c:hi.h))hi=x;if((PC.type==="line"?x.c:x.l)<(PC.type==="line"?lo.c:lo.l))lo=x;}
-  const hv=PC.type==="line"?hi.c:hi.h,lv=PC.type==="line"?lo.c:lo.l,ts=w.c.timeScale(),W2=w.el.querySelector(".pw-chart").clientWidth;
+  let hi=b[0],lo=b[0];for(const x of b){if(x.h>hi.h)hi=x;if(x.l<lo.l)lo=x;} // the TRUE high / low – same numbers as the line under the price
+  const hv=hi.h,lv=lo.l,ts=w.c.timeScale(),W2=w.el.querySelector(".pw-chart").clientWidth;
   for(const[el,x,v,up]of[[w.hi,hi,hv,1],[w.lo,lo,lv,0]]){const X=ts.timeToCoordinate(toT(x.t)),Y=s.priceToCoordinate(v);if(X==null||Y==null){el.style.display="none";continue;}
     el.textContent=nf(v);el.style.display="block";const tw=el.offsetWidth;el.style.left=clamp(X-tw/2,0,W2-tw)+"px";el.style.top=(up?Y-20:Y+6)+"px";}}
-function pcDraw(){for(const w of PC.W){const lineD=PC.bars.map(b=>({time:toT(b.t),value:b.c})),cD=PC.bars.map(b=>({time:toT(b.t),open:b.o,high:b.h,low:b.l,close:b.c}));
+function pcDraw(){for(const w of PC.W){const lineD=(()=>{let hi=null,lo=null;for(const b of PC.bars){if(!hi||b.h>hi.h)hi=b;if(!lo||b.l<lo.l)lo=b;}const last=PC.bars[PC.bars.length-1];return PC.bars.map(b=>({time:toT(b.t),value:b===last?b.c:b===lo?b.l:b===hi?b.h:b.c}));})() /* the line passes through the real high and low, so its labels match */,cD=PC.bars.map(b=>({time:toT(b.t),open:b.o,high:b.h,low:b.l,close:b.c}));
   w.area.setData(PC.type==="line"?lineD:[]);w.cand.setData(PC.type==="candle"?cD:[]);w.c.timeScale().fitContent();requestAnimationFrame(()=>pcLabels(w));}pcHeader();}
 async function pcLoad(){const k=PC.range;const bars=await fetchRange(k);if(PC.range!==k)return;
   if(bars.length&&S.price){const l=bars[bars.length-1];l.c=S.price;l.h=Math.max(l.h,S.price);l.l=Math.min(l.l,S.price);}
