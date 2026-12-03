@@ -2094,7 +2094,8 @@ function pcHeader(){const b=PC.bars;if(!b.length)return;const first=b[0].o||b[0]
      hl.innerHTML=PC.bars.length?`${L("Ugu sarreeya","High")} <b>${nf(H)}</b> · ${L("Ugu hooseeya","Low")} <b>${nf(Lo)}</b>`:"";}
     const dot=w.el.querySelector(".pw-t .dot");dot&&(dot.className="dot"+(S.liveP?" on":""));w.el.querySelector(".pw-n").textContent=PC.note;
     w.el.querySelectorAll(".pw-r button").forEach(x=>x.classList.toggle("on",x.dataset.r===PC.range));w.el.querySelectorAll(".pw-ty button").forEach(x=>x.classList.toggle("on",x.dataset.ty===PC.type));}}
-function pcLabels(w){const b=PC.bars;if(!b.length)return;const s=PC.type==="line"?w.area:w.cand;
+function pcLabels(w){const b=PC.bars;if(!b.length||PC.type==="line"){w.hi.style.display=w.lo.style.display="none";return;} // line view: no in-chart numbers (a line of closes would show a different low) – the true high/low is written under the price
+  const s=w.cand;
   // labels sit on what is drawn (line = closes, candles = wicks); the true intraday high/low of the range is always written under the price (.pw-hl)
   let hi=b[0],lo=b[0];for(const x of b){if((PC.type==="line"?x.c:x.h)>(PC.type==="line"?hi.c:hi.h))hi=x;if((PC.type==="line"?x.c:x.l)<(PC.type==="line"?lo.c:lo.l))lo=x;}
   const hv=PC.type==="line"?hi.c:hi.h,lv=PC.type==="line"?lo.c:lo.l,ts=w.c.timeScale(),W2=w.el.querySelector(".pw-chart").clientWidth;
