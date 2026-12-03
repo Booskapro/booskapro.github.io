@@ -2091,9 +2091,10 @@ function pcHeader(){const b=PC.bars;if(!b.length)return;const first=b[0].o||b[0]
     const dot=w.el.querySelector(".pw-t .dot");dot&&(dot.className="dot"+(S.liveP?" on":""));w.el.querySelector(".pw-n").textContent=PC.note;
     w.el.querySelectorAll(".pw-r button").forEach(x=>x.classList.toggle("on",x.dataset.r===PC.range));w.el.querySelectorAll(".pw-ty button").forEach(x=>x.classList.toggle("on",x.dataset.ty===PC.type));}}
 function pcLabels(w){const b=PC.bars;if(!b.length)return;const s=PC.type==="line"?w.area:w.cand;
-  let hi=b[0],lo=b[0];for(const x of b){if((PC.type==="line"?x.c:x.h)>(PC.type==="line"?hi.c:hi.h))hi=x;if((PC.type==="line"?x.c:x.l)<(PC.type==="line"?lo.c:lo.l))lo=x;}
-  const hv=PC.type==="line"?hi.c:hi.h,lv=PC.type==="line"?lo.c:lo.l,ts=w.c.timeScale(),W2=w.el.querySelector(".pw-chart").clientWidth;
-  for(const[el,x,v,up]of[[w.hi,hi,hv,1],[w.lo,lo,lv,0]]){const X=ts.timeToCoordinate(toT(x.t)),Y=s.priceToCoordinate(v);if(X==null||Y==null){el.style.display="none";continue;}
+  // labels always show the TRUE high / low of the range (intraday), in both line and candle view
+  let hi=b[0],lo=b[0];for(const x of b){if(x.h>hi.h)hi=x;if(x.l<lo.l)lo=x;}
+  const hv=hi.h,lv=lo.l,ts=w.c.timeScale(),W2=w.el.querySelector(".pw-chart").clientWidth;
+  for(const[el,x,v,up]of[[w.hi,hi,hv,1],[w.lo,lo,lv,0]]){const X=ts.timeToCoordinate(toT(x.t)),Y=s.priceToCoordinate(PC.type==="line"?x.c:v);if(X==null||Y==null){el.style.display="none";continue;}
     el.textContent=nf(v);el.style.display="block";const tw=el.offsetWidth;el.style.left=clamp(X-tw/2,0,W2-tw)+"px";el.style.top=(up?Y-20:Y+6)+"px";}}
 function pcDraw(){for(const w of PC.W){const lineD=PC.bars.map(b=>({time:toT(b.t),value:b.c})),cD=PC.bars.map(b=>({time:toT(b.t),open:b.o,high:b.h,low:b.l,close:b.c}));
   w.area.setData(PC.type==="line"?lineD:[]);w.cand.setData(PC.type==="candle"?cD:[]);w.c.timeScale().fitContent();requestAnimationFrame(()=>pcLabels(w));}pcHeader();}
