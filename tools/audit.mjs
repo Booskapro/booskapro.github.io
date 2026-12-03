@@ -69,7 +69,7 @@ for (const r of rows) console.log(JSON.stringify(r));
 // ---- weekly closes ----
 const W = JSON.parse(fs.readFileSync("weekly.json", "utf8"));
 const monday = t => { const d = new Date(day(t)); const k = (d.getUTCDay() + 6) % 7; return day(t) - k * DAY; };
-const wk = new Map(); for (const d of D) { const m = monday(d.t); const w = wk.get(m); if (!w) wk.set(m, { t: m, o: d.c, h: d.c, l: d.c, c: d.c, n: 1, last: d.t }); else { w.h = Math.max(w.h, d.c); w.l = Math.min(w.l, d.c); w.c = d.c; w.n++; w.last = d.t; } }
+const wk = new Map(); for (const d of D) { const m = monday(d.t); const w = wk.get(m); if (!w) wk.set(m, { t: m, o: d.c, h: d.h, l: d.l, c: d.c, n: 1, last: d.t }); else { w.h = Math.max(w.h, d.h); w.l = Math.min(w.l, d.l); w.c = d.c; w.n++; w.last = d.t; } } // real candles: intraday high/low
 let n = 0, big = [], maxd = 0;
 const FROM = Date.UTC(2014, 0, 1); // before 2014 Bitstamp was a thin market (Mt.Gox era) – the existing aggregate history is kept
 const byYear = {};

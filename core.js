@@ -214,7 +214,7 @@ async function fetchPrice(){
   if(!m)return false;
   S.price=Math.round(m*100)/100;S.chg=chg;S.liveP=true;S.srcP=srcLabel(got.map(x=>x[0]));S.pxBy=Object.fromEntries(got);S.tP=nowMs();return true;}
 function putWeek(r){const i=S.weekly.findIndex(x=>x.t===r.t);if(i>=0)S.weekly[i]=r;else if(r.t>S.weekly[S.weekly.length-1].t)S.weekly.push(r);}
-function weeksFromDaily(days){const m=new Map();for(const[ts,p]of days){const w=monday(ts);const r=m.get(w);if(!r)m.set(w,{t:w,o:p,h:p,l:p,c:p});else{r.h=Math.max(r.h,p);r.l=Math.min(r.l,p);r.c=p;}}
+function weeksFromDaily(days){const m=new Map();for(const[ts,p,hi,lo]of days){const H=hi||p,Lo=lo||p,w=monday(ts);const r=m.get(w);if(!r)m.set(w,{t:w,o:p,h:H,l:Lo,c:p});else{r.h=Math.max(r.h,H);r.l=Math.min(r.l,Lo);r.c=p;}} // [time, close, high?, low?] → real weekly candles
   let prev=null;const out=[...m.values()].sort((a,b)=>a.t-b.t);for(const r of out){if(prev)r.o=prev.c;prev=r;}
   if(out.length&&days.length&&dayOf(Math.min(...days.map(d=>d[0])))!==out[0].t)out.shift(); // drop a partial first week
   return out;}
@@ -226,12 +226,11 @@ async function fetchCandles(){ // daily intraday high/low → event detection (m
   const r2=x=>Math.round(x*100)/100;
   S.candles=[...by.entries()].sort((a,b)=>a[0]-b[0]).map(([t,a])=>({t,h:r2(med(a.map(x=>x.h))),l:r2(med(a.map(x=>x.l))),c:r2(med(a.map(x=>x.c))),n:a.length}));
   S.srcC=srcLabel(used);return true;}
-async function fetchWeeks(){ // weekly closes (daily-close based, same basis as the history file)
+async function fetchWeeks(){ // weekly candles from the same median of 3 USD markets as everything else (CoinGecko only as a last resort)
   let got=false;
-  try{const j=await getJSON("https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=365&interval=daily",12000);
+  if(await fetchCandles()){const cs=S.candles.slice(-200);for(const r of weeksFromDaily(cs.map(x=>[x.t,x.c,x.h,x.l])))putWeek(r);got=true;S.srcW=S.srcC;}
+  if(!got)try{const j=await getJSON("https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=200&interval=daily",12000);
     if(j.prices&&j.prices.length>100){for(const r of weeksFromDaily(j.prices))putWeek(r);got=true;S.srcW="CoinGecko";}}catch(e){}
-  const c=await fetchCandles();
-  if(!got&&c){for(const r of weeksFromDaily(S.candles.map(x=>[x.t,x.c])))putWeek(r);got=true;S.srcW=S.srcC;}
   if(got)S.tW=nowMs();return got;}
 
 

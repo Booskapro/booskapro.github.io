@@ -39,7 +39,7 @@ else console.error("no candle source");
 console.log("price", S.price, S.srcP, "| candles", candles.length, candleSrc);
 // only closed days for the weekly closes; today's partial day is covered by the live price
 const closedDays = candles.filter(c => c.t + 864e5 <= now);
-if (closedDays.length) for (const w of X.weeksFromDaily(closedDays.map(c => [c.t, c.c]))) X.putWeek(w);
+if (closedDays.length) for (const w of X.weeksFromDaily(closedDays.slice(-200).map(c => [c.t, c.c, c.h, c.l]))) X.putWeek(w);
 if (!okP && candles.length) { S.price = candles[candles.length - 1].c; }
 
 // 3) exact halving block time from the blockchain
