@@ -1,10 +1,11 @@
 name: Booska live archive
 on:
   schedule:
-    - cron: "7,23,41,53 * * * *"   # ~4x an hour, off the busy :00/:10 slots (GitHub throttles */10)
+    - cron: "17 */3 * * *"   # backup only: restarts the chain if it ever stops (GitHub delays schedules)
   workflow_dispatch: {}       # "Run workflow" button
 permissions:
   contents: write
+  actions: write   # lets a run start the next run (no extra token needed)
 concurrency:
   group: booska-archive
   cancel-in-progress: false
@@ -28,3 +29,16 @@ jobs:
           git commit -m "data: $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase --quiet
           git push
+  next:
+    # self-chain: wait, then start the next run → updates every ~10 min without depending on GitHub's schedule
+    needs: archive
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Start the next run in ~10 minutes
+        run: |
+          sleep 480
+          gh workflow run booska.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
