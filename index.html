@@ -467,6 +467,9 @@ html.nav-c2 nav.tabs{display:none}html.nav-c2 #menuBtn{display:grid}html.nav-c2 
 .bt-t tr.bt-now td{background:rgba(250,204,21,.06)}.bt-t tr.bt-now td:first-child{box-shadow:inset 3px 0 0 var(--ye)}
 @media(max-width:600px){.bt-t{font-size:12px}.bt-t td,.bt-t th{padding:6px 5px}}
 .bt-t .tp{color:var(--rd);font-weight:700}.bt-t .lw{color:var(--gr);font-weight:700}.bt-t{min-width:560px}
+
+.cleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--mu);margin-top:10px}
+.cleg span{display:inline-flex;align-items:center;gap:6px}.cleg i{width:14px;height:10px;border-radius:3px;display:inline-block}
 </style>
 </head>
 <body>
@@ -515,8 +518,9 @@ html.nav-c2 nav.tabs{display:none}html.nav-c2 #menuBtn{display:grid}html.nav-c2 
   <p class="lead" data-t="cy_lead">Wareeg kasta: halving → top (~536 maalmood) → bottom (~919 maalmood) → halving xiga. Charts-ka farta ku wareeji, labada farna ku weynee.</p>
   <div class="card">
     <div class="ch"><div><p class="ct" data-t="t_wk">Qiimaha – weekly</p><p class="cs" data-t="t_wk_s">Shumac kasta = hal toddobaad · trend iyo sagxadda bottom-ka</p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><div class="seg" id="rangeSeg"><button data-r="all" class="on">All</button><button data-r="8">8Y</button><button data-r="4">4Y</button><button data-r="1">1Y</button></div><div class="seg" id="logSeg"><button data-l="1" class="on">Log</button><button data-l="0">Lin</button></div><div class="lyr-w"><button class="lyr-btn" id="wkLyrBtn" type="button">☰ <span id="wkLyrLbl">Lakabyada</span> <b id="wkLyrN"></b></button><div class="lyr-pop" id="wkLayers"></div></div></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><div class="seg" id="wkType"><button data-w="rb">🌈 Rainbow</button><button data-w="cs">▮▯ Shumac</button></div><div class="seg" id="rangeSeg"><button data-r="all" class="on">All</button><button data-r="8">8Y</button><button data-r="4">4Y</button><button data-r="1">1Y</button></div><div class="seg" id="logSeg"><button data-l="1" class="on">Log</button><button data-l="0">Lin</button></div><div class="lyr-w" id="wkLyrW"><button class="lyr-btn" id="wkLyrBtn" type="button">☰ <span id="wkLyrLbl">Lakabyada</span> <b id="wkLyrN"></b></button><div class="lyr-pop" id="wkLayers"></div></div></div></div>
     <div class="chart" id="chWeekly"></div>
+    <div class="cleg" id="rbLeg"></div>
     <p class="cfoot" data-t="c_src">Xogta: median Coinbase · Kraken · Bitstamp (2014 →) · taariikhda hore: Bitstamp / Coin Metrics · Booska Cycle Clock</p>
   </div>
   <div class="card" style="margin-top:16px">
@@ -1760,7 +1764,7 @@ function ensureSnap(){document.querySelectorAll(".card").forEach(c=>{if(c.classL
 function snapMeta(card){const txt=q=>{const n=card.querySelector(q);return n?n.textContent.trim():"";};
   if(card.id==="clockCard"||card.classList.contains("cm")){const b=curBlock(),n=Math.floor(b/HALVING_BLOCKS),h=(b-n*HALVING_BLOCKS)/HALVING_BLOCKS*24,[ph,col]=phaseOf(h,true);
     return{tag:`Block ${nf(b)} · ${L("hadda","now")}`,head:[[L("Saacadda Wareegga Bitcoin","Bitcoin Cycle Clock"),null]],clock:true};}
-  if(card.querySelector("#chWeekly"))return{tag:`BTC / USD · ${L("toddobaadle","weekly")}`,head:[[L("Qiimaha Bitcoin · ","Bitcoin price · "),null],[L("toddobaadle","weekly"),"var(--or)"]]};
+  if(card.querySelector("#chWeekly"))return{tag:`BTC / USD · ${L("toddobaadle","weekly")}`,head:WKT==="rb"?[[L("Bitcoin · ","Bitcoin · "),null],[L("Sagxadda ilaa Trend-ka","floor to trend"),"var(--or)"]]:[[L("Qiimaha Bitcoin · ","Bitcoin price · "),null],[L("toddobaadle","weekly"),"var(--or)"]]};
   if(card.id==="priceCard")return{tag:`BTC / USD · ${L("hadda","now")}`,head:[[L("Qiimaha Bitcoin","Bitcoin price"),null]]};
   if(card.classList.contains("cd")){const bs=card.querySelectorAll(".cdh .bd"),c=getComputedStyle(card).getPropertyValue("--c").trim();
     return{tag:L("Wareegga Bitcoin · saadaal","Bitcoin cycle · forecast"),head:[[(bs[0]?bs[0].textContent.trim():"")+": ",c||null],[txt(".cdd"),null]]};}
@@ -1802,9 +1806,14 @@ async function wkSnapCanvas(W,H){const box=document.createElement("div");box.sty
 const SNAP_SKIP=["snapbtn","pw-exp","pw-x","seg","ch","fline","cm-h","pw-ty","pw-r","pw-n","pw-tip"];
 const cvar=c=>{if(!c)return c;const m=/^var\((--[\w-]+)\)$/.exec(c.trim());return m?getComputedStyle(document.body).getPropertyValue(m[1]).trim():c;};
 /* any chart card → the same big, clean image as the weekly snapshot (chart redrawn at full size, dark colours) */
-async function chartSnap(ch,W,H){const c=ch.c,FS=Math.round(W/80);
-  c.applyOptions({autoSize:false,layout:{background:{type:"solid",color:"#0b0f17"},textColor:"#9aa4b2",fontSize:FS},grid:{vertLines:{visible:false},horzLines:{color:"rgba(255,255,255,0.06)"}},
-    watermark:{visible:true,fontSize:Math.round(W/16),color:"rgba(255,255,255,0.05)"}});
+const SNAPT={
+  dark:{bg:"#0b0f17",axis:"#9aa4b2",grid:"rgba(255,255,255,0.06)",wm:"rgba(255,255,255,0.05)",title:"#ffffff",sub:"#9aa4b2",foot:"#7d8796",rule:"#F7931A",ruleW:5},
+  light:{bg:"#ffffff",axis:"#5b6472",grid:"rgba(15,23,42,0.08)",wm:"rgba(15,23,42,0.05)",title:"#0f172a",sub:"#64748b",foot:"#64748b",rule:null},
+  black:{bg:"#000000",axis:"#e5e7eb",grid:"rgba(255,255,255,0.22)",gstyle:2,vgrid:1,wm:"rgba(255,255,255,0.05)",title:"#ffffff",sub:"#e5e7eb",foot:"#d1d5db",rule:"#ffffff",ruleW:6,full:1}};
+async function chartSnap(ch,W,H,T){T=T||SNAPT.dark;const c=ch.c,FS=Math.round(W/80);
+  c.applyOptions({autoSize:false,layout:{background:{type:"solid",color:T.bg},textColor:T.axis,fontSize:FS},grid:{vertLines:{visible:!!T.vgrid,color:T.grid,style:T.gstyle||0},horzLines:{color:T.grid,style:T.gstyle||0}},
+    watermark:{visible:true,fontSize:Math.round(W/16),color:T.wm}});
+  if(ch.rbMask)ch.rbMask.applyOptions({topColor:T.bg,bottomColor:T.bg});
   const lr=c.timeScale().getVisibleLogicalRange();ch._lr=lr;c.resize(W,H,true);if(lr)c.timeScale().setVisibleLogicalRange({from:lr.from,to:lr.to+(lr.to-lr.from)*0.07}); // same view as on screen + a little room for the last label
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,80))));
   const cv=c.takeScreenshot(),x=cv.getContext("2d"),k=cv.width/W,ts=c.timeScale(),pw=W-(c.priceScale("right").width()||0);
@@ -1815,29 +1824,27 @@ async function chartSnap(ch,W,H){const c=ch.c,FS=Math.round(W/80);
     for(const[col,t]of ch.leg){x.fillStyle=col;x.fillRect(lx,ly-2,FS*1.2,4);lx+=FS*1.6;x.fillStyle="#cbd5e1";x.fillText(t,lx,ly);lx+=x.measureText(t).width+FS*1.4;}}
   x.restore();return cv;}
 /* put a chart back exactly as it was on screen after a snapshot (size, colours of the current theme, zoom) */
-function chartRestore(ch){const c=ch.c;c.applyOptions({autoSize:true,layout:{background:{type:"solid",color:"transparent"},textColor:cssv("--mu"),fontSize:12},grid:{vertLines:{visible:false},horzLines:{color:cssv("--line")}},
+function chartRestore(ch){const c=ch.c;if(ch.rbMask)ch.rbMask.applyOptions({topColor:cssv("--card"),bottomColor:cssv("--card")});c.applyOptions({autoSize:true,layout:{background:{type:"solid",color:"transparent"},textColor:cssv("--mu"),fontSize:12},grid:{vertLines:{visible:false},horzLines:{color:cssv("--line")}},
   watermark:{fontSize:30,color:isLight()?"rgba(17,24,39,0.07)":"rgba(255,255,255,0.07)"}});if(ch._lr)setTimeout(()=>c.timeScale().setVisibleLogicalRange(ch._lr),30);}
 /* professional chart image (like Glassnode / Anchorage): 2560×1440, title + subtitle top-left, brand top-right,
    the chart fills the picture, source + date at the bottom */
-async function snapChartImage(card,meta,ch){const W=2560,H=1440,P=72,F=getComputedStyle(document.body).fontFamily;
-  const cw=W-2*P+24,chH=H-250-150,png=await chartSnap(ch,cw,chH);
-  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");x.fillStyle="#0b0f17";x.fillRect(0,0,W,H);
+async function snapChartImage(card,meta,ch,tk){const T=SNAPT[tk||"dark"],W=2560,H=1440,P=72,F=getComputedStyle(document.body).fontFamily;
+  const cw=W-2*P+24,top=T.full?230:250,chH=H-top-(T.full?190:150),png=await chartSnap(ch,cw,chH,T);
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");x.fillStyle=T.bg;x.fillRect(0,0,W,H);
   x.textBaseline="alphabetic";x.textAlign="left";
-  // title
-  let ts=66;x.font=`800 ${ts}px ${F}`;let hx=P;const hy=P+58;for(const[t,col]of meta.head){x.fillStyle=cvar(col)||"#ffffff";x.fillText(t,hx,hy);hx+=x.measureText(t).width;}
-  x.fillStyle="#F7931A";x.fillRect(P,hy+26,Math.min(hx-P,W-2*P-420),5);
-  const sub=(card.querySelector(".ct+.cs")||card.querySelector(".cs")||{}).textContent||"";x.font=`500 34px ${F}`;x.fillStyle="#9aa4b2";x.fillText(sub.length>120?sub.slice(0,118)+"…":sub,P,hy+84);
-  // brand top-right
+  let hx=P;const hy=P+58;x.font=`800 66px ${F}`;for(const[t,col]of meta.head){x.fillStyle=(col&&tk!=="light"&&tk!=="black")?(cvar(col)||T.title):(col&&tk==="light"?"#c2410c":T.title);x.fillText(t,hx,hy);hx+=x.measureText(t).width;}
+  if(T.rule){x.fillStyle=T.rule;x.fillRect(P,hy+26,T.full?W-2*P-300:Math.min(hx-P,W-2*P-420),T.ruleW);}
+  const sub=(ch.rbOn&&ch.rbOn())?L("Midab kasta = heer qiime marka loo eego qaacidada · sagxad → trend × 2","Each colour = a price level from the formula · floor → trend × 2"):(card.querySelector(".ct+.cs")||card.querySelector(".cs")||{}).textContent||"";x.font=`500 34px ${F}`;x.fillStyle=T.sub;x.fillText(sub.length>120?sub.slice(0,118)+"…":sub,P,hy+84);
   x.textAlign="right";x.font=`800 40px ${F}`;x.fillStyle="#F7931A";x.fillText("@Booskapro",W-P,P+40);const tw=x.measureText("@Booskapro").width;
-  {const xl=new Path2D("M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z");x.save();x.translate(W-P-tw-44,P+10);x.scale(1.35,1.35);x.fillStyle="#fff";x.fill(xl);x.restore();}
+  {const xl=new Path2D("M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z");x.save();x.translate(W-P-tw-44,P+10);x.scale(1.35,1.35);x.fillStyle=T.title;x.fill(xl);x.restore();}
   const img=document.querySelector(".fcred img"),ax=W-P-tw-96,ay=P+26,ar=34;
   if(img&&img.complete&&img.naturalWidth){x.save();x.beginPath();x.arc(ax,ay,ar,0,7);x.clip();x.drawImage(img,ax-ar,ay-ar,2*ar,2*ar);x.restore();}
   x.strokeStyle="#F7931A";x.lineWidth=4;x.beginPath();x.arc(ax,ay,ar,0,7);x.stroke();
-  x.font=`600 28px ${F}`;x.fillStyle="#6b7686";x.fillText("Booska Cycle Clock",W-P,P+84);
-  // chart
-  x.drawImage(png,P-12,250,cw,chH);
-  // footer: source left, date right
-  const d=new Date();x.font=`500 28px ${F}`;x.fillStyle="#7d8796";x.textAlign="left";
+  x.font=`600 28px ${F}`;x.fillStyle=T.foot;x.fillText("Booska Cycle Clock",W-P,P+84);
+  x.drawImage(png,P-12,top,cw,chH);
+  const d=new Date();x.font=`500 28px ${F}`;x.fillStyle=T.foot;x.textAlign="left";
+  if((T.full||(ch.rbOn&&ch.rbOn()))&&ch.legItems){let lx=W/2,items=ch.legItems();x.font=`500 34px ${F}`;const tot=items.reduce((a,[c2,t2])=>a+x.measureText(t2).width+90,0);lx=W/2-tot/2;
+    for(const[c2,t2]of items){x.fillStyle=c2;x.fillRect(lx,H-150,46,24);x.fillStyle=T.sub;x.fillText(t2,lx+60,H-128);lx+=x.measureText(t2).width+90;}x.font=`500 28px ${F}`;x.fillStyle=T.foot;}
   x.fillText(L("Xogta: median Coinbase · Kraken · Bitstamp (2014 →) · taariikhda hore: Bitstamp / Coin Metrics · Booska Cycle Clock","Source: median of Coinbase · Kraken · Bitstamp (2014 →) · earlier history: Bitstamp / Coin Metrics · Booska Cycle Clock"),P,H-62);
   x.textAlign="right";x.fillText(`${dstr(d.getTime())}, ${String(d.getUTCHours()).padStart(2,"0")}:${String(d.getUTCMinutes()).padStart(2,"0")} UTC`,W-P,H-62);
   return cv;}
@@ -2187,19 +2194,37 @@ function eventMarkers(){const m=[];
     if(c.bot.t>c.top.t)m.push({time:toT(monday(c.bot.t)),position:"belowBar",color:"#4ade80",shape:"arrowUp",size:0.8,text:"Low "+usd(c.bot.p)+(c.bot.prov?"*":"")});}
   return m.sort((a,b)=>a.time-b.time);}
 const WKL_DEF=[["tr","Trend","Trend","#cbd5e1"],["fl","Sagxad","Floor","var(--gr)"],["ath","ATH","ATH","var(--tx)"],["ld","ATH×0.79","ATH×0.79","var(--pu)"],["cf","Xaqiijin","Confirm","var(--or)"],["lo","Low","Low","var(--gr)"],["hv","Halving","Halving","var(--or)"],["ev","Top / Low","Top / Low","var(--rd)"],["fc","Saadaal (~)","Forecast (~)","var(--mu)"]];
+let WKT=(()=>{try{return localStorage.getItem("booska_wkt")||"rb";}catch(e){return"rb";}})();
 let WKL=(()=>{const d={tr:true,fl:true,ath:false,ld:false,cf:true,lo:true,hv:true,ev:true,fc:false};try{return Object.assign(d,JSON.parse(localStorage.getItem("booska_wkl")||"{}"));}catch(e){return d;}})();
 function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{...baseOpts(),rightPriceScale:{mode:1,borderColor:cssv("--line"),scaleMargins:{top:0.06,bottom:0.04}}});
   const F=forecast();
+  // RAINBOW: colour bands from the floor up to Trend×2 (built from the same formula), price as one clean line on top
+  const RB=[[2.0,"#b91c1c"],[1.5,"#ea580c"],[1.15,"#f59e0b"],[1.0,"#eab308"],[0.8,"#84cc16"],[0.62,"#22c55e"],[M.floorR,"#0ea5e9"]];
+  const tdR=trendSeriesData(Date.UTC(2010,6,12),nowMs()+400*DAY),noAuto=()=>null;
+  const rbS=RB.map(([m,col])=>{const a=c.addAreaSeries({lineColor:"rgba(0,0,0,0)",topColor:col+"cc",bottomColor:col+"cc",lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:noAuto});a.setData(tdR.map(p=>({time:p.time,value:p.value*m})));return a;});
+  const rbMask=c.addAreaSeries({lineColor:"rgba(0,0,0,0)",topColor:cssv("--card"),bottomColor:cssv("--card"),lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:noAuto});
+  rbMask.setData(tdR.map(p=>({time:p.time,value:p.value*M.floorR*0.85})));
   const tr=c.addLineSeries({color:"rgba(148,163,184,.85)",lineWidth:2,priceLineVisible:false,title:"Trend",crosshairMarkerVisible:false,lastValueVisible:false,autoscaleInfoProvider:noNeg});
   const fl=c.addLineSeries({color:cssv("--gr"),lineWidth:1.5,lineStyle:2,priceLineVisible:false,title:L("Sagxad","Floor"),crosshairMarkerVisible:false,lastValueVisible:false,autoscaleInfoProvider:noNeg});
   const cs=c.addCandlestickSeries({upColor:"#26a69a",downColor:"#ef5350",borderVisible:false,wickUpColor:"#26a69a",wickDownColor:"#ef5350",priceLineColor:"#F7931A",priceLineWidth:1,priceLineStyle:2,title:L("Hadda","Now"),autoscaleInfoProvider:noNeg});
   const td=trendSeriesData(Date.UTC(2010,6,12),F.bot+120*DAY);tr.setData(td);fl.setData(td.map(p=>({time:p.time,value:p.value*M.floorR})));
   cs.setData(S.weekly.map(r=>({time:toT(r.t),open:r.o,high:r.h,low:r.l,close:r.c})));cs.setMarkers(eventMarkers());
+  const rbLine=c.addLineSeries({color:isLight()?"#111827":"#ffffff",lineWidth:2.5,priceLineVisible:false,lastValueVisible:true,title:L("Hadda","Now"),autoscaleInfoProvider:noNeg});
+  rbLine.setData(S.weekly.map(r=>({time:toT(r.t),value:r.c})));
   const ev=eventMarkers(),fm=[{time:toT(monday(F.h5)),position:"belowBar",color:cssv("--or"),shape:"circle",text:"~H5"},{time:toT(monday(F.top)),position:"aboveBar",color:cssv("--rd"),shape:"arrowDown",text:"~Top"},{time:toT(monday(F.bot)),position:"belowBar",color:cssv("--gr"),shape:"arrowUp",text:"~Low"}].sort((a,b)=>a.time-b.time);
   // price lines: thin, quiet, dashed – the colour lives in the axis label (professional, like TradingView/Glassnode)
   const PL=[["ath",S.ath,"#94a3b8","ATH",3],["ld",F.botAth,"#a78bfa","ATH×"+M.ladder.toFixed(2),3],["cf",S.low*CONF,"#f59e0b",L("Xaqiijin","Confirm"),3],["lo",S.low,"#22c55e","Low",3]];
   const lines={};
-  const apply=()=>{const o=WKL;tr.applyOptions({visible:o.tr});fl.applyOptions({visible:o.fl});
+  const RBL=[["#0ea5e9",L("Sagxad","Floor")],["#22c55e",L("Jaban","Cheap")],["#84cc16",L("Hoos trend","Below trend")],["#eab308","Trend"],["#ea580c",L("Qaali","Expensive")],["#b91c1c",L("Aad u qaali","Very expensive")]];
+  const rbOn=()=>WKT==="rb";
+  const setType=()=>{const on=rbOn();[...rbS,rbMask,rbLine].forEach(x=>x.applyOptions({visible:on}));cs.applyOptions({visible:!on});
+    [...$("wkType").children].forEach(b=>b.classList.toggle("on",b.dataset.w===WKT));$("wkLyrW").style.display=on?"none":"";
+    $("rbLeg").innerHTML=on?RBL.map(([c2,t2])=>`<span><i style="background:${c2}"></i>${t2}</span>`).join(""):"";
+    const mk=eventMarkers().filter(m=>!/^H\d/.test(m.text)).map(m=>({...m,color:/^Top/.test(m.text)?"#f87171":(isLight()?"#15803d":"#86efac")}));
+    const sub=$("chWeekly").closest(".card").querySelector(".ch .cs");if(sub)sub.textContent=on?L("Midab kasta = heer qiime marka loo eego qaacidada · sagxad → trend × 2","Each colour = a price level from the formula · floor → trend × 2"):t("t_wk_s");
+    rbLine.setMarkers(on?mk:[]);apply();try{localStorage.setItem("booska_wkt",WKT);}catch(e){}};
+  $("wkType").onclick=e=>{const w=e.target.closest("button");if(!w)return;WKT=w.dataset.w;setType();};
+  const apply=()=>{const o=WKL,on=rbOn();tr.applyOptions({visible:o.tr&&!on});fl.applyOptions({visible:o.fl&&!on});
     for(const[k,p,col,tt,st]of PL){if(o[k]&&!lines[k])lines[k]=cs.createPriceLine({price:p,color:col+"99",lineWidth:1,lineStyle:st,axisLabelVisible:true,axisLabelColor:col,axisLabelTextColor:"#0b1220",title:tt});if(!o[k]&&lines[k]){cs.removePriceLine(lines[k]);delete lines[k];}}
     cs.setMarkers(ev.filter(m=>(o.hv||!/^H\d/.test(m.text))&&(o.ev||/^H\d/.test(m.text))));
     tr.setMarkers(o.fc&&o.tr?fm.filter(m=>m.text!=="~Low"):[]);fl.setMarkers(o.fc&&o.fl?fm.filter(m=>m.text==="~Low"):[]);
@@ -2211,9 +2236,10 @@ function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{..
     if(k==="_all")WKL_DEF.forEach(d=>WKL[d[0]]=true);else if(k==="_none")WKL_DEF.forEach(d=>WKL[d[0]]=false);apply();};
   $("wkLyrBtn").onclick=e=>{e.stopPropagation();$("wkLayers").parentElement.classList.toggle("open");};
   document.addEventListener("click",()=>{const w=$("wkLayers");w&&w.parentElement.classList.remove("open");});
-  apply();
+  apply();setType();
+  charts._wkLeg=()=>[["#26a69a",L("Qiimaha (toddobaad)","Price (weekly)")],["#94a3b8","Trend"],["#22c55e",L("Sagxad","Floor")],["#f59e0b",L("Xaqiijin","Confirm")]];
   const wkAll=()=>c.timeScale().setVisibleRange({from:toT(S.weekly[0].t),to:toT(nowMs()+180*DAY)}); // "All" = real data (+6 months), not the trend line out to 2031
-  c.timeScale().fitContent();charts.wk={c,cs};addZoom(c,$("chWeekly"),()=>{const b=$("rangeSeg").querySelector("button.on");b?b.click():c.timeScale().fitContent();});
+  c.timeScale().fitContent();charts.wk={c,cs,rbMask,rbOn,legItems:()=>rbOn()?RBL:charts._wkLeg()};addZoom(c,$("chWeekly"),()=>{const b=$("rangeSeg").querySelector("button.on");b?b.click():c.timeScale().fitContent();});
   {c.timeScale().setVisibleRange({from:toT(nowMs()-8*365.25*DAY),to:toT(nowMs()+180*DAY)});[...$("rangeSeg").children].forEach(x=>x.classList.toggle("on",x.dataset.r==="8"));} // default view: the last 8 years (clearer than all history)
   $("rangeSeg").onclick=e=>{const r=e.target.dataset.r;if(!r)return;[...e.currentTarget.children].forEach(b=>b.classList.toggle("on",b===e.target));
     if(r==="all")wkAll();else c.timeScale().setVisibleRange({from:toT(nowMs()-r*365.25*DAY),to:toT(nowMs()+(r==="1"?30:180)*DAY)});};
