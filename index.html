@@ -1835,18 +1835,18 @@ async function snapChartImage(card,meta,ch,tk){const T=SNAPT[tk||"dark"],W=2560,
   let hx=P;const hy=P+58;x.font=`800 66px ${F}`;for(const[t,col]of meta.head){x.fillStyle=(col&&tk!=="light"&&tk!=="black")?(cvar(col)||T.title):(col&&tk==="light"?"#c2410c":T.title);x.fillText(t,hx,hy);hx+=x.measureText(t).width;}
   if(T.rule){x.fillStyle=T.rule;x.fillRect(P,hy+26,T.full?W-2*P-300:Math.min(hx-P,W-2*P-420),T.ruleW);}
   const sub=(ch.rbOn&&ch.rbOn())?L("Midab kasta = heer qiime marka loo eego qaacidada · sagxad → trend × 2","Each colour = a price level from the formula · floor → trend × 2"):(card.querySelector(".ct+.cs")||card.querySelector(".cs")||{}).textContent||"";x.font=`500 34px ${F}`;x.fillStyle=T.sub;x.fillText(sub.length>120?sub.slice(0,118)+"…":sub,P,hy+84);
-  x.textAlign="right";x.font=`800 40px ${F}`;x.fillStyle="#F7931A";x.fillText("@Booskapro",W-P,P+40);const tw=x.measureText("@Booskapro").width;
-  {const xl=new Path2D("M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z");x.save();x.translate(W-P-tw-44,P+10);x.scale(1.35,1.35);x.fillStyle=T.title;x.fill(xl);x.restore();}
-  const img=document.querySelector(".fcred img"),ax=W-P-tw-96,ay=P+26,ar=34;
-  if(img&&img.complete&&img.naturalWidth){x.save();x.beginPath();x.arc(ax,ay,ar,0,7);x.clip();x.drawImage(img,ax-ar,ay-ar,2*ar,2*ar);x.restore();}
-  x.strokeStyle="#F7931A";x.lineWidth=4;x.beginPath();x.arc(ax,ay,ar,0,7);x.stroke();
-  x.font=`600 28px ${F}`;x.fillStyle=T.foot;x.fillText("Booska Cycle Clock",W-P,P+84);
+  // top-right: date
+  {const d0=new Date();x.textAlign="right";x.font=`500 30px ${F}`;x.fillStyle=T.foot;x.fillText(`${dstr(d0.getTime())}, ${String(d0.getUTCHours()).padStart(2,"0")}:${String(d0.getUTCMinutes()).padStart(2,"0")} UTC`,W-P,P+40);}
   x.drawImage(png,P-12,top,cw,chH);
   const d=new Date();x.font=`500 28px ${F}`;x.fillStyle=T.foot;x.textAlign="left";
   if((T.full||(ch.rbOn&&ch.rbOn()))&&ch.legItems){let lx=W/2,items=ch.legItems();x.font=`500 34px ${F}`;const tot=items.reduce((a,[c2,t2])=>a+x.measureText(t2).width+90,0);lx=W/2-tot/2;
     for(const[c2,t2]of items){x.fillStyle=c2;x.fillRect(lx,H-150,46,24);x.fillStyle=T.sub;x.fillText(t2,lx+60,H-128);lx+=x.measureText(t2).width+90;}x.font=`500 28px ${F}`;x.fillStyle=T.foot;}
   x.fillText(L("Xogta: median Coinbase · Kraken · Bitstamp (2014 →) · taariikhda hore: Bitstamp / Coin Metrics · Booska Cycle Clock","Source: median of Coinbase · Kraken · Bitstamp (2014 →) · earlier history: Bitstamp / Coin Metrics · Booska Cycle Clock"),P,H-62);
-  x.textAlign="right";x.fillText(`${dstr(d.getTime())}, ${String(d.getUTCHours()).padStart(2,"0")}:${String(d.getUTCMinutes()).padStart(2,"0")} UTC`,W-P,H-62);
+  {const fy=H-62;x.textAlign="right";x.font=`800 44px ${F}`;x.fillStyle="#F7931A";x.fillText("@Booskapro",W-P,fy+6);const tw=x.measureText("@Booskapro").width;
+   const xl=new Path2D("M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z");x.save();x.translate(W-P-tw-46,fy-30);x.scale(1.45,1.45);x.fillStyle=T.title;x.fill(xl);x.restore();
+   const img=document.querySelector(".fcred img"),ax=W-P-tw-104,ay=fy-8,ar=38;
+   if(img&&img.complete&&img.naturalWidth){x.save();x.beginPath();x.arc(ax,ay,ar,0,7);x.clip();x.drawImage(img,ax-ar,ay-ar,2*ar,2*ar);x.restore();}
+   x.save();x.shadowColor="rgba(247,147,26,.8)";x.shadowBlur=16;x.strokeStyle="#F7931A";x.lineWidth=5;x.beginPath();x.arc(ax,ay,ar,0,7);x.stroke();x.restore();}
   return cv;}
 async function saveSnap(cv,card){const d=new Date(),blob=await new Promise(r=>cv.toBlob(r,"image/png")),name=`booska-${(card.id||"xog")}-${d.toISOString().slice(0,10)}.png`,file=new File([blob],name,{type:"image/png"});
   if(navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({files:[file],title:"Booska Cycle Clock"});}catch(e){}}
