@@ -126,8 +126,13 @@ h1{font-size:clamp(24px,4vw,34px);line-height:1.15;margin:6px 0 6px;letter-spaci
 .track .nowt{position:absolute;top:2px;font-size:11.5px;font-weight:800;transform:translateX(-50%)}
 
 /* charts */
-.chart{height:340px;width:100%;margin-top:10px;position:relative}
-.chart.sm{height:250px}.chart.md{height:300px}
+.chart{width:100%;aspect-ratio:16/9;height:auto;min-height:300px;max-height:640px;margin-top:12px;position:relative}
+.chart.sm{aspect-ratio:16/6;min-height:220px}.chart.md{aspect-ratio:16/7}
+.zbar{position:absolute;top:6px;left:6px;z-index:4;display:flex;gap:4px;opacity:.55;transition:opacity .15s}
+.chart:hover .zbar,.zbar:focus-within{opacity:1}
+.zbar button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:700 15px/1 var(--font);cursor:pointer}
+.zbar button:hover{border-color:var(--or);color:var(--or)}
+.cfoot{font-size:11px;color:var(--mu);margin-top:10px;opacity:.85}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mu);margin-top:6px}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
@@ -181,7 +186,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--mu);font
   .wrap{padding:0 12px}.card{padding:15px 14px}
   .cells{grid-template-columns:1fr 1fr}.cells .cell:last-child{grid-column:span 2}
   .stat .val{font-size:23px}.bsub{display:none}.livebar .lt{display:none}
-  .chart{height:300px}.chart.sm{height:220px}
+  .chart,.chart.md{aspect-ratio:4/3;min-height:280px}.chart.sm{aspect-ratio:16/10;min-height:200px}.zbar{opacity:1}
   .res{grid-template-columns:1fr 1fr}
 }
 
@@ -454,6 +459,7 @@ html.nav-c2 nav.tabs{display:none}html.nav-c2 #menuBtn{display:grid}html.nav-c2 
 .lyr-f{display:flex;gap:8px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}.lyr-f button{flex:1;border:1px solid var(--line);background:transparent;color:var(--tx);border-radius:8px;padding:6px;font-size:12.5px;font-weight:700;cursor:pointer}
 
 .pw-hl{font-size:12px;color:var(--mu);margin-top:2px}.pw-hl b{color:var(--tx);font-weight:700}
+
 </style>
 </head>
 <body>
@@ -504,10 +510,12 @@ html.nav-c2 nav.tabs{display:none}html.nav-c2 #menuBtn{display:grid}html.nav-c2 
     <div class="ch"><div><p class="ct" data-t="t_wk">Qiimaha – weekly</p><p class="cs" data-t="t_wk_s">Shumac kasta = hal toddobaad · trend iyo sagxadda bottom-ka</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><div class="seg" id="rangeSeg"><button data-r="all" class="on">All</button><button data-r="8">8Y</button><button data-r="4">4Y</button><button data-r="1">1Y</button></div><div class="seg" id="logSeg"><button data-l="1" class="on">Log</button><button data-l="0">Lin</button></div><div class="lyr-w"><button class="lyr-btn" id="wkLyrBtn" type="button">☰ <span id="wkLyrLbl">Lakabyada</span> <b id="wkLyrN"></b></button><div class="lyr-pop" id="wkLayers"></div></div></div></div>
     <div class="chart" id="chWeekly"></div>
+    <p class="cfoot" data-t="c_src">Xogta: median Coinbase · Kraken · Bitstamp (2014 →) · taariikhda hore: Bitstamp / Coin Metrics · Booska Cycle Clock</p>
   </div>
   <div class="card" style="margin-top:16px">
     <div class="ch"><div><p class="ct" data-t="t_dd">Inta uu ka hooseeyo ATH</p><p class="cs" data-t="t_dd_s">Marka loo eego ATH-ga rasmiga ah (qiimaha ugu sarreeya abid). Khadka = xiritaanka toddobaadka · calaamadaha = low-ga dhabta ah ee wareeg kasta.</p></div></div>
     <div class="chart md" id="chDD"></div>
+    <p class="cfoot" data-t="c_src">Xogta: median Coinbase · Kraken · Bitstamp (2014 →) · taariikhda hore: Bitstamp / Coin Metrics · Booska Cycle Clock</p>
   </div>
   <div class="card" style="margin-top:16px">
     <div class="ch"><div><p class="ct" data-t="t_ov">Wareegyada oo isku chart ah</p><p class="cs" data-t="t_ov_s">Halving = 1x · daaqadaha TOP (526–548) iyo BOTTOM (889–945 maalmood)</p></div></div>
@@ -1041,7 +1049,7 @@ const T={so:{
  t_conf:"Xaqiijinta bottom-ka",t_conf_s:"Weekly close > Low × 1.20",t_pc:"Qiimaha iyo sagxadda",t_pc_s:"Buluug = qiimaha · cad = trend · cagaar = sagxadda bottom-ka (trend × 0.5)",
  k_cycles:"Wareegyada",cy_lead:"Wareeg kasta: halving → top → bottom → halving xiga. Charts-ka farta ku wareeji, labada farna ku weynee.",
  t_wk:"Qiimaha – weekly",t_wk_s:"Shumac kasta = hal toddobaad · trend iyo sagxadda bottom-ka",lg_up:"Toddobaad kor",lg_dn:"Toddobaad hoos",lg_floor:"Sagxad (×0.5)",
- t_dd:"Inta uu ka hooseeyo ATH",t_dd_s:"Marka loo eego ATH-ga rasmiga ah (qiimaha ugu sarreeya abid). Khadka = xiritaanka toddobaadka · calaamadaha = low-ga dhabta ah ee wareeg kasta.",
+ t_dd:"Inta uu ka hooseeyo ATH",c_src:"Xogta: median Coinbase · Kraken · Bitstamp (2014 →) · taariikhda hore: Bitstamp / Coin Metrics · Booska Cycle Clock",t_dd_s:"Marka loo eego ATH-ga rasmiga ah (qiimaha ugu sarreeya abid). Khadka = xiritaanka toddobaadka · calaamadaha = low-ga dhabta ah ee wareeg kasta.",
  t_ov:"Wareegyada oo isku chart ah",t_ov_s:"Halving = 1x · daaqadaha TOP iyo BOTTOM waxaa laga xisaabiyay wareegyadii hore",
  t_hist:"Taariikhda wareegyada",t_hist_s:"Top iyo bottom kasta – taariikh, qiime, maalmo halving kaddib, saacad",hist_note:"Qiimayaasha top/bottom waa kuwa maalinta ugu sarreeya/hooseeya (intraday). Charts-ka waxay isticmaalaan xiritaanka.",
  k_price:"Qiimaha",pr_h:"Heerarka muhiimka ah ee wareeggan",pr_lead:"Halka qiimuhu ka joogo heer kasta. Lambarrada si toos ah ayay isu cusboonaysiiyaan.",t_lad:"Jaranjarada qiimaha",t_lad_s:"Heerarka, sare ilaa hoos (miisaan log)",t_lv:"Heerarka chart-ka",t_lv_s:"Qiimaha 2 sano ee u dambeeyay + heerarka",
@@ -1077,7 +1085,7 @@ const T={so:{
  t_conf:"Bottom confirmation",t_conf_s:"Weekly close > Low × 1.20",t_pc:"Price and floor",t_pc_s:"Blue = price · white = trend · green = bottom floor (trend × 0.5)",
  k_cycles:"Cycles",cy_lead:"Every cycle: halving → top → bottom → next halving. Drag the charts with a finger, pinch to zoom.",
  t_wk:"Price – weekly",t_wk_s:"Each candle = one week · trend and bottom floor",lg_up:"Up week",lg_dn:"Down week",lg_floor:"Floor (×0.5)",
- t_dd:"Distance below the all-time high",t_dd_s:"Measured from the official ATH (highest price ever). Line = weekly close · markers = each cycle's real low.",
+ t_dd:"Distance below the all-time high",c_src:"Data: median of Coinbase · Kraken · Bitstamp (2014 →) · earlier history: Bitstamp / Coin Metrics · Booska Cycle Clock",t_dd_s:"Measured from the official ATH (highest price ever). Line = weekly close · markers = each cycle's real low.",
  t_ov:"All cycles on one chart",t_ov_s:"Halving = 1x · TOP and BOTTOM windows computed from past cycles",
  t_hist:"Cycle history",t_hist_s:"Every top and bottom – date, price, days after halving, clock time",hist_note:"Top/bottom prices are intraday highs/lows. Charts use closes.",
  k_price:"Price",pr_h:"The key levels of this cycle",pr_lead:"Where price sits against each level. Numbers update automatically.",t_lad:"Price ladder",t_lad_s:"Levels, top to bottom (log scale)",t_lv:"Levels on the chart",t_lv_s:"Last 2 years of price + levels",
@@ -1616,15 +1624,15 @@ async function wkSnapCanvas(W,H){const box=document.createElement("div");box.sty
     localization:{priceFormatter:p=>p>=1000?"$"+nf(Math.round(p)):p>=1?"$"+p.toFixed(0):"$"+p.toFixed(2)}});
   const tr=c.addLineSeries({color:"rgba(226,232,240,.75)",lineWidth:3,priceLineVisible:false,lastValueVisible:false,visible:o.tr,crosshairMarkerVisible:false});
   const fl=c.addLineSeries({color:"#22c55e",lineWidth:3,lineStyle:2,priceLineVisible:false,lastValueVisible:false,visible:o.fl,crosshairMarkerVisible:false});
-  const cs=c.addCandlestickSeries({upColor:"#22c55e",downColor:"#ef4444",borderVisible:false,wickUpColor:"#22c55e",wickDownColor:"#ef4444",priceLineVisible:false,lastValueVisible:false});
+  const cs=c.addCandlestickSeries({upColor:"#26a69a",downColor:"#ef5350",borderVisible:false,wickUpColor:"#26a69a",wickDownColor:"#ef5350",priceLineVisible:false,lastValueVisible:false});
   const td=trendSeriesData(Date.UTC(2010,6,12),nowMs()+300*DAY);tr.setData(td);fl.setData(td.map(p=>({time:p.time,value:p.value*M.floorR})));
   cs.setData(S.weekly.map(r=>({time:toT(r.t),open:r.o,high:r.h,low:r.l,close:r.c})));
   cs.setMarkers(eventMarkers().filter(m=>(o.hv||!/^H\d/.test(m.text))&&(o.ev||/^H\d/.test(m.text))).map(m=>({...m,size:2})));
   const now=S.price||S.weekly[S.weekly.length-1].c;
-  cs.createPriceLine({price:now,color:"#F7931A",lineWidth:2,lineStyle:0,axisLabelVisible:true,title:L("Hadda","Now")});
-  if(o.ath)cs.createPriceLine({price:S.ath,color:"#e5e7eb",lineWidth:1,lineStyle:2,axisLabelVisible:true,title:"ATH"});
-  if(o.cf)cs.createPriceLine({price:S.low*CONF,color:"#fbbf24",lineWidth:1,lineStyle:2,axisLabelVisible:true,title:L("Xaqiijin","Confirm")});
-  if(o.lo)cs.createPriceLine({price:S.low,color:"#22c55e",lineWidth:2,lineStyle:2,axisLabelVisible:true,title:"Low"});
+  cs.createPriceLine({price:now,color:"#F7931A",lineWidth:1,lineStyle:2,axisLabelVisible:true,title:L("Hadda","Now")});
+  if(o.ath)qLine(cs,S.ath,"#94a3b8","ATH");
+  if(o.cf)qLine(cs,S.low*CONF,"#f59e0b",L("Xaqiijin","Confirm"));
+  if(o.lo)qLine(cs,S.low,"#22c55e","Low");
   c.timeScale().setVisibleRange({from:toT(Date.UTC(2014,5,1)),to:toT(nowMs()+200*DAY)});
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,60))));
   const cv=c.takeScreenshot();c.remove();box.remove();
@@ -1954,37 +1962,47 @@ function setupCalc(){
 
 /* ---------------- charts ---------------- */
 const charts={};const LW=window.LightweightCharts;
-function baseOpts(){return{autoSize:true,watermark:{visible:true,text:"Booska Cycle Clock",fontSize:30,color:isLight()?"rgba(17,24,39,0.07)":"rgba(255,255,255,0.07)",horzAlign:"center",vertAlign:"center"},layout:{background:{type:"solid",color:"transparent"},textColor:cssv("--mu"),fontFamily:cssv("--font"),attributionLogo:false},
-  grid:{vertLines:{color:cssv("--line")},horzLines:{color:cssv("--line")}},rightPriceScale:{borderColor:cssv("--line")},timeScale:{borderColor:cssv("--line"),minBarSpacing:0.01},
-  crosshair:{mode:0},handleScroll:{vertTouchDrag:false},localization:{priceFormatter:p=>p>=1000?"$"+nf(p):p>=1?"$"+p.toFixed(2):"$"+p.toFixed(3)}};}
+function baseOpts(){return{autoSize:true,watermark:{visible:true,text:"Booska Cycle Clock",fontSize:30,color:isLight()?"rgba(17,24,39,0.07)":"rgba(255,255,255,0.07)",horzAlign:"center",vertAlign:"center"},layout:{background:{type:"solid",color:"transparent"},textColor:cssv("--mu"),fontSize:12,fontFamily:cssv("--font"),attributionLogo:false},
+  grid:{vertLines:{visible:false},horzLines:{color:cssv("--line")}},rightPriceScale:{borderVisible:false},timeScale:{borderVisible:false,minBarSpacing:0.01},
+  crosshair:{mode:0,vertLine:{color:"rgba(148,163,184,.45)",width:1,style:2,labelBackgroundColor:"#334155"},horzLine:{color:"rgba(148,163,184,.45)",width:1,style:2,labelBackgroundColor:"#334155"}},handleScroll:{vertTouchDrag:false},localization:{priceFormatter:p=>p<=0?"$0":p>=1000?"$"+nf(p):p>=1?"$"+p.toFixed(2):"$"+p.toFixed(3)}};}
+/* zoom buttons (+ − ⟲) for every chart, and a linear scale never goes below $0 */
+const noNeg=o=>{const r=o();if(r&&r.priceRange&&r.priceRange.minValue<0)r.priceRange.minValue=0;return r;};
+function addZoom(c,el,reset){if(!el||el.querySelector(".zbar"))return;const z=document.createElement("div");z.className="zbar";
+  z.innerHTML='<button data-z="in" aria-label="zoom in">+</button><button data-z="out" aria-label="zoom out">−</button><button data-z="0" aria-label="reset">⟲</button>';
+  z.onclick=e=>{const k=e.target.dataset.z;if(!k)return;const ts=c.timeScale();if(k==="0"){reset?reset():ts.fitContent();return;}
+    const r=ts.getVisibleLogicalRange();if(!r)return;const w=r.to-r.from,f=k==="in"?0.3:-0.45;ts.setVisibleLogicalRange({from:r.from+w*f,to:r.to});};
+  el.appendChild(z);}
+/* one professional style for every horizontal line on every chart: thin dashed line, colour carried by the axis label */
+function qLine(sr,price,col,title,solid){col=/^var\(/.test(col)?cssv(col.slice(4,-1)):String(col).trim();return sr.createPriceLine({price,color:/^#[0-9a-f]{6}$/i.test(col)?col+"99":col,lineWidth:1,lineStyle:solid?0:3,axisLabelVisible:true,axisLabelColor:col,axisLabelTextColor:"#0b1220",title});}
 const toT=ms=>Math.floor(ms/1000);
 function trendSeriesData(fromMs,toMs){const out=[];for(let m=monday(fromMs);m<=toMs;m+=7*DAY)out.push({time:toT(m),value:trendAt(m)});return out;}
 function mkMini(){if(charts.mini)return;const el=$("chMini");const c=LW.createChart(el,{...baseOpts(),rightPriceScale:{mode:1,borderColor:cssv("--line")}});
   const w=S.weekly.filter(r=>r.t>=Date.UTC(2013,0,1));
-  const tr=c.addLineSeries({color:"#cbd5e1",lineWidth:1.5,priceLineVisible:false,lastValueVisible:true,title:"Trend",crosshairMarkerVisible:false});
-  const fl=c.addLineSeries({color:cssv("--gr"),lineWidth:1.5,lineStyle:2,priceLineVisible:false,title:L("Sagxad","Floor"),crosshairMarkerVisible:false});
+  const tr=c.addLineSeries({color:"rgba(148,163,184,.85)",lineWidth:2,priceLineVisible:false,lastValueVisible:true,title:"Trend",crosshairMarkerVisible:false});
+  const fl=c.addLineSeries({color:"rgba(34,197,94,.75)",lineWidth:1.5,lineStyle:2,priceLineVisible:false,title:L("Sagxad","Floor"),crosshairMarkerVisible:false});
   const pr=c.addLineSeries({color:cssv("--bl"),lineWidth:2,priceLineVisible:false});
   const td=trendSeriesData(w[0].t,nowMs());tr.setData(td);fl.setData(td.map(p=>({time:p.time,value:p.value*M.floorR})));
   pr.setData(w.map(r=>({time:toT(r.t),value:r.c})));c.timeScale().fitContent();charts.mini={c,pr};}
 function eventMarkers(){const m=[];
-  for(const h of HALV.slice(1))m.push({time:toT(monday(h.t)),position:"belowBar",color:cssv("--or"),shape:"circle",text:"H"+(h.b/HALVING_BLOCKS)});
-  for(const c of M.ev){m.push({time:toT(monday(c.top.t)),position:"aboveBar",color:cssv("--rd"),shape:"arrowDown",text:"Top "+usd(c.top.p)});
-    if(c.bot.t>c.top.t)m.push({time:toT(monday(c.bot.t)),position:"belowBar",color:cssv("--gr"),shape:"arrowUp",text:"Low "+usd(c.bot.p)+(c.bot.prov?"*":"")});}
+  for(const h of HALV.slice(1))m.push({time:toT(monday(h.t)),position:"belowBar",color:"#f59e0b",shape:"circle",size:0.6,text:"H"+(h.b/HALVING_BLOCKS)});
+  for(const c of M.ev){m.push({time:toT(monday(c.top.t)),position:"aboveBar",color:"#f87171",shape:"arrowDown",size:0.8,text:"Top "+usd(c.top.p)});
+    if(c.bot.t>c.top.t)m.push({time:toT(monday(c.bot.t)),position:"belowBar",color:"#4ade80",shape:"arrowUp",size:0.8,text:"Low "+usd(c.bot.p)+(c.bot.prov?"*":"")});}
   return m.sort((a,b)=>a.time-b.time);}
 const WKL_DEF=[["tr","Trend","Trend","#cbd5e1"],["fl","Sagxad","Floor","var(--gr)"],["ath","ATH","ATH","var(--tx)"],["ld","ATH×0.79","ATH×0.79","var(--pu)"],["cf","Xaqiijin","Confirm","var(--or)"],["lo","Low","Low","var(--gr)"],["hv","Halving","Halving","var(--or)"],["ev","Top / Low","Top / Low","var(--rd)"],["fc","Saadaal (~)","Forecast (~)","var(--mu)"]];
 let WKL=(()=>{const d={tr:true,fl:true,ath:false,ld:false,cf:true,lo:true,hv:true,ev:true,fc:false};try{return Object.assign(d,JSON.parse(localStorage.getItem("booska_wkl")||"{}"));}catch(e){return d;}})();
 function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{...baseOpts(),rightPriceScale:{mode:1,borderColor:cssv("--line"),scaleMargins:{top:0.06,bottom:0.04}}});
   const F=forecast();
-  const tr=c.addLineSeries({color:"#cbd5e1",lineWidth:1.5,priceLineVisible:false,title:"Trend",crosshairMarkerVisible:false,lastValueVisible:false});
-  const fl=c.addLineSeries({color:cssv("--gr"),lineWidth:1.5,lineStyle:2,priceLineVisible:false,title:L("Sagxad","Floor"),crosshairMarkerVisible:false,lastValueVisible:false});
-  const cs=c.addCandlestickSeries({upColor:cssv("--gr"),downColor:cssv("--rd"),borderVisible:false,wickUpColor:cssv("--gr"),wickDownColor:cssv("--rd")});
+  const tr=c.addLineSeries({color:"rgba(148,163,184,.85)",lineWidth:2,priceLineVisible:false,title:"Trend",crosshairMarkerVisible:false,lastValueVisible:false,autoscaleInfoProvider:noNeg});
+  const fl=c.addLineSeries({color:cssv("--gr"),lineWidth:1.5,lineStyle:2,priceLineVisible:false,title:L("Sagxad","Floor"),crosshairMarkerVisible:false,lastValueVisible:false,autoscaleInfoProvider:noNeg});
+  const cs=c.addCandlestickSeries({upColor:"#26a69a",downColor:"#ef5350",borderVisible:false,wickUpColor:"#26a69a",wickDownColor:"#ef5350",priceLineColor:"#F7931A",priceLineWidth:1,priceLineStyle:2,title:L("Hadda","Now"),autoscaleInfoProvider:noNeg});
   const td=trendSeriesData(Date.UTC(2010,6,12),F.bot+120*DAY);tr.setData(td);fl.setData(td.map(p=>({time:p.time,value:p.value*M.floorR})));
   cs.setData(S.weekly.map(r=>({time:toT(r.t),open:r.o,high:r.h,low:r.l,close:r.c})));cs.setMarkers(eventMarkers());
   const ev=eventMarkers(),fm=[{time:toT(monday(F.h5)),position:"belowBar",color:cssv("--or"),shape:"circle",text:"~H5"},{time:toT(monday(F.top)),position:"aboveBar",color:cssv("--rd"),shape:"arrowDown",text:"~Top"},{time:toT(monday(F.bot)),position:"belowBar",color:cssv("--gr"),shape:"arrowUp",text:"~Low"}].sort((a,b)=>a.time-b.time);
-  const PL=[["ath",S.ath,cssv("--tx"),"ATH",0],["ld",F.botAth,cssv("--pu"),"ATH×"+M.ladder.toFixed(2),2],["cf",S.low*CONF,cssv("--or"),L("Xaqiijin","Confirm"),2],["lo",S.low,cssv("--gr"),"Low",0]];
+  // price lines: thin, quiet, dashed – the colour lives in the axis label (professional, like TradingView/Glassnode)
+  const PL=[["ath",S.ath,"#94a3b8","ATH",3],["ld",F.botAth,"#a78bfa","ATH×"+M.ladder.toFixed(2),3],["cf",S.low*CONF,"#f59e0b",L("Xaqiijin","Confirm"),3],["lo",S.low,"#22c55e","Low",3]];
   const lines={};
   const apply=()=>{const o=WKL;tr.applyOptions({visible:o.tr});fl.applyOptions({visible:o.fl});
-    for(const[k,p,col,tt,st]of PL){if(o[k]&&!lines[k])lines[k]=cs.createPriceLine({price:p,color:col,lineWidth:1,lineStyle:st,axisLabelVisible:true,title:tt});if(!o[k]&&lines[k]){cs.removePriceLine(lines[k]);delete lines[k];}}
+    for(const[k,p,col,tt,st]of PL){if(o[k]&&!lines[k])lines[k]=cs.createPriceLine({price:p,color:col+"99",lineWidth:1,lineStyle:st,axisLabelVisible:true,axisLabelColor:col,axisLabelTextColor:"#0b1220",title:tt});if(!o[k]&&lines[k]){cs.removePriceLine(lines[k]);delete lines[k];}}
     cs.setMarkers(ev.filter(m=>(o.hv||!/^H\d/.test(m.text))&&(o.ev||/^H\d/.test(m.text))));
     tr.setMarkers(o.fc&&o.tr?fm.filter(m=>m.text!=="~Low"):[]);fl.setMarkers(o.fc&&o.fl?fm.filter(m=>m.text==="~Low"):[]);
     try{localStorage.setItem("booska_wkl",JSON.stringify(o));}catch(e){}
@@ -1996,23 +2014,23 @@ function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{..
   $("wkLyrBtn").onclick=e=>{e.stopPropagation();$("wkLayers").parentElement.classList.toggle("open");};
   document.addEventListener("click",()=>{const w=$("wkLayers");w&&w.parentElement.classList.remove("open");});
   apply();
-  c.timeScale().fitContent();charts.wk={c,cs};
+  c.timeScale().fitContent();charts.wk={c,cs};addZoom(c,$("chWeekly"),()=>{const b=$("rangeSeg").querySelector("button.on");b?b.click():c.timeScale().fitContent();});
   if(window.innerWidth<600){c.timeScale().setVisibleRange({from:toT(nowMs()-8*365.25*DAY),to:toT(nowMs()+180*DAY)});[...$("rangeSeg").children].forEach(x=>x.classList.toggle("on",x.dataset.r==="8"));}
   $("rangeSeg").onclick=e=>{const r=e.target.dataset.r;if(!r)return;[...e.currentTarget.children].forEach(b=>b.classList.toggle("on",b===e.target));
     if(r==="all")c.timeScale().fitContent();else c.timeScale().setVisibleRange({from:toT(nowMs()-r*365.25*DAY),to:toT(nowMs()+(r==="1"?30:180)*DAY)});};
   $("logSeg").onclick=e=>{const l=e.target.dataset.l;if(l==null)return;[...e.currentTarget.children].forEach(b=>b.classList.toggle("on",b===e.target));c.priceScale("right").applyOptions({mode:+l});};}
 function mkDD(){if(charts.dd)return;const c=LW.createChart($("chDD"),{...baseOpts(),localization:{priceFormatter:p=>p.toFixed(0)+"%"}});
-  const s=c.addAreaSeries({lineColor:cssv("--rd"),topColor:"rgba(239,68,68,.05)",bottomColor:"rgba(239,68,68,.35)",lineWidth:1.5,invertFilledArea:true,priceLineVisible:false});
+  const s=c.addAreaSeries({lineColor:"#ef5350",topColor:"rgba(239,83,80,.03)",bottomColor:"rgba(239,83,80,.28)",lineWidth:1.5,invertFilledArea:true,priceLineVisible:false});
   // one rule everywhere on the site: distance from the official ATH (intraday high of the tops, exchange-verified)
   const tops=evList("top"),athAt=t=>{let a=0;for(const e of tops)if(evT(e)<t+7*DAY)a=Math.max(a,e.p);return a;};
   let ath=0;const data=S.weekly.filter(r=>r.t>=Date.UTC(2011,0,1)).map(r=>{ath=Math.max(ath,r.c,athAt(r.t));return{time:toT(r.t),value:(r.c/ath-1)*100};});
   if(S.price&&data.length){const a=Math.max(ath,athAt(nowMs()));data[data.length-1].value=(S.price/a-1)*100;}
-  s.setData(data);for(const[v,ttl]of[[-20,"−20%"],[-50,"−50%"],[-80,"−80%"]])s.createPriceLine({price:v,color:cssv("--mu2"),lineStyle:2,lineWidth:1,axisLabelVisible:true,title:ttl});
+  s.setData(data);for(const v of[-20,-50,-80])qLine(s,v,"#64748b","");
   // marker = the cycle's real low vs its top (intraday, same number as the cycles table); the current cycle uses the live price
   const mk=[],bots=evList("bottom").filter(b=>b.status!=="broken");
   for(const b of bots){const top=tops.filter(e=>evT(e)<evT(b)).pop();if(!top)continue;const wt=toT(monday(evT(b)));
     if(data.some(p=>p.time===wt))mk.push({time:wt,position:"belowBar",color:cssv("--tx"),shape:"arrowUp",text:((b.p/top.p-1)*100).toFixed(0)+"%"});}
-  s.setMarkers(mk);c.timeScale().fitContent();charts.dd={c};}
+  s.setMarkers(mk);c.timeScale().fitContent();charts.dd={c};addZoom(c,$("chDD"));}
 function mkOv(){if(charts.ov)return;const el=$("chOv"),B=946684800;
   const c=LW.createChart(el,{...baseOpts(),rightPriceScale:{mode:1,borderColor:cssv("--line")},localization:{priceFormatter:p=>p.toFixed(p<10?2:1)+"x",timeFormatter:tt=>L("Maalin ","Day ")+Math.round((tt-B)/86400)},
     timeScale:{borderColor:cssv("--line"),minBarSpacing:0.01,tickMarkFormatter:tt=>{const m=Math.round((tt-B)/86400/30.44);return L(m+" bil",m+" mo");}}});
@@ -2027,23 +2045,22 @@ function mkOv(){if(charts.ov)return;const el=$("chOv"),B=946684800;
   const place=()=>{const ts=c.timeScale();for(const bd of bands){const x1=ts.timeToCoordinate(B+Math.round(bd.a/7)*7*86400),x2=ts.timeToCoordinate(B+Math.round(bd.b/7)*7*86400);
     if(x1==null||x2==null){bd.d.style.display=bd.wrap.style.display="none";continue;}bd.d.style.display=bd.wrap.style.display="block";
     bd.d.style.left=x1+"px";bd.d.style.width=Math.max(3,x2-x1)+"px";bd.wrap.style.left=x1+"px";bd.wrap.style.width=Math.max(3,x2-x1)+"px";}};
-  c.timeScale().subscribeVisibleLogicalRangeChange(place);new ResizeObserver(()=>setTimeout(place,30)).observe(el);setTimeout(place,60);charts.ov={c};}
+  c.timeScale().subscribeVisibleLogicalRangeChange(place);new ResizeObserver(()=>setTimeout(place,30)).observe(el);setTimeout(place,60);charts.ov={c};addZoom(c,el);}
 function mkLevels(){if(charts.lv){charts.lv.c.remove();charts.lv=null;}
   const el=$("chLevels");if(!el.offsetWidth)return;const F=forecast(),b=curBlock(),tr=trendH(b/HALVING_BLOCKS);
   const c=LW.createChart(el,{...baseOpts(),rightPriceScale:{mode:1,borderColor:cssv("--line")}});
   const s=c.addAreaSeries({lineColor:cssv("--bl"),topColor:"rgba(59,130,246,.25)",bottomColor:"rgba(59,130,246,0)",lineWidth:2,priceLineVisible:false});
   s.setData(S.weekly.filter(r=>r.t>=nowMs()-730*DAY).map(r=>({time:toT(r.t),value:r.c})));
   for(const[p,col,tt,st]of[[S.ath,cssv("--tx"),"ATH",0],[tr,"#94a3b8","Trend",2],[F.botAth,cssv("--pu"),"ATH×"+M.ladder.toFixed(2),2],[S.low*CONF,cssv("--or"),L("Xaqiijin","Confirm"),2],[tr*M.floorR,cssv("--gr"),L("Sagxad","Floor"),2],[S.low,cssv("--gr"),"Low",0]])
-    s.createPriceLine({price:p,color:col,lineWidth:1,lineStyle:st,axisLabelVisible:true,title:tt});
-  c.timeScale().fitContent();charts.lv={c};}
+    qLine(s,p,col,tt);
+  c.timeScale().fitContent();charts.lv={c};addZoom(c,el);}
 function mkOsc(){if(charts.osc)return;const el=$("chOsc");if(!el.offsetWidth)return;
   const c=LW.createChart(el,{...baseOpts(),rightPriceScale:{mode:1,borderColor:cssv("--line")},localization:{priceFormatter:p=>p.toFixed(2)+"×"}});
   const s=c.addLineSeries({color:cssv("--bl"),lineWidth:1.6,priceLineVisible:false});
   s.setData(S.weekly.filter(r=>r.t>=FIT_FROM).map(r=>({time:toT(r.t),value:r.c/trendAt(r.t)})));
-  s.createPriceLine({price:1,color:"#94a3b8",lineWidth:1,lineStyle:2,axisLabelVisible:true,title:"Trend"});
-  s.createPriceLine({price:M.floorR,color:cssv("--gr"),lineWidth:2,lineStyle:0,axisLabelVisible:true,title:L("Sagxad","Floor")});
+  qLine(s,1,"#94a3b8","Trend");qLine(s,M.floorR,"#22c55e",L("Sagxad","Floor"));
   s.setMarkers(M.cyc.map(cy=>({time:toT(monday(cy.bot.t)),position:"belowBar",color:cssv("--gr"),shape:"arrowUp",text:(cy.bot.p/trendAt(cy.bot.t)).toFixed(2)})));
-  c.timeScale().fitContent();charts.osc={c};}
+  c.timeScale().fitContent();charts.osc={c};addZoom(c,el);}
 function liveChartUpdate(){pcLive();const last=S.weekly[S.weekly.length-1];
   if(charts.wk)charts.wk.cs.update({time:toT(last.t),open:last.o,high:Math.max(last.h,S.price),low:Math.min(last.l,S.price),close:S.price});
   if(charts.mini)charts.mini.pr.update({time:toT(last.t),value:S.price});}
