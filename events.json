@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-05T13:08:42.036Z",
+ "updated": "2026-12-05T13:09:10.445Z",
  "note": "Booska Cycle Clock event log. Never delete entries; superseded ones get status 'broken'.",
  "events": [
   {
@@ -323,8 +323,8 @@
    "id": "bottom-2026",
    "type": "bottom",
    "cycle": 4,
-   "t": "2026-12-05T12:00:00Z",
-   "p": 41056,
+   "t": "2026-12-05T13:00:00Z",
+   "p": 40870,
    "precision": "hour",
    "src": "Median · Coinbase, Kraken, Bitstamp",
    "revisions": [
@@ -554,10 +554,15 @@
      "p": 41122,
      "src": "Median · Coinbase, Kraken, Bitstamp",
      "until": "2026-12-05T13:08:42.036Z"
+    },
+    {
+     "t": "2026-12-05T12:00:00Z",
+     "p": 41056,
+     "until": "2026-12-05T13:09:10.445Z"
     }
    ],
    "status": "suspected",
-   "updatedAt": "2026-12-05T13:08:42.036Z",
+   "updatedAt": "2026-12-05T13:09:10.445Z",
    "verifiedAt": "2026-12-03T19:15:28.168Z"
   }
  ]
