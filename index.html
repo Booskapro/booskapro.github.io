@@ -1948,6 +1948,8 @@ async function snapCard(card,btn){
     // footer
     const fy=H-foot/2+10;x.strokeStyle=LT?"rgba(15,23,42,.12)":"rgba(255,255,255,.10)";x.lineWidth=2;x.beginPath();x.moveTo(P,H-foot+20);x.lineTo(W-P,H-foot+20);x.stroke();
     
+    {/* brand bottom-left: ● B  Booska Cycle Clock */const bx=P+34,by=fy+6;x.fillStyle="#F7931A";x.beginPath();x.arc(bx,by,34,0,7);x.fill();x.fillStyle="#111";x.font=`900 38px ${F}`;x.textAlign="center";x.textBaseline="middle";x.fillText("B",bx,by+2);
+     x.textAlign="left";x.font=`800 40px ${F}`;x.fillStyle=LT?"#0f172a":"#ffffff";x.fillText("Booska",bx+52,by+2);const w1=x.measureText("Booska ").width;x.fillStyle="#F7931A";x.fillText("Cycle Clock",bx+52+w1,by+2);x.textBaseline="middle";}
     x.textAlign="right";x.font=`800 44px ${F}`;x.fillStyle="#F7931A";x.fillText("@Booskapro",W-P,fy+10);const tw=x.measureText("@Booskapro").width;
     const bw=58;{const xl=new Path2D("M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z");
       x.save();x.translate(W-P-tw-44,fy-8);x.scale(1.5,1.5);x.fillStyle=LT?"#0f172a":"#ffffff";x.fill(xl);x.restore();}
