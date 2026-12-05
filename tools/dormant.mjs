@@ -55,7 +55,7 @@ try {
         if (vin.is_coinbase || !vin.prevout) continue;
         const p = vin.prevout;
         // candidates: pay-to-pubkey (2009–2012 era) or an untouched 50 BTC block reward
-        if (p.scriptpubkey_type !== "p2pk" && p.value !== 5e9) continue;
+        if (p.scriptpubkey_type !== "p2pk" && p.value < 5e9) continue; // early-miner coins, or any single coin of >= 50 BTC
         let s = statusCache[vin.txid];
         if (!s) { s = statusCache[vin.txid] = await get(`/tx/${vin.txid}/status`); }
         if (!s || !s.block_time) continue;
