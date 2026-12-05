@@ -69,6 +69,10 @@ try {
   // ---- history: every 2009–2010 block reward (blocks 1–100,000), when (if ever) it moved and after how long.
   // Done a little each run with the budget left over; resumes where it stopped.
   const H = (() => { try { return JSON.parse(fs.readFileSync(HFILE, "utf8")); } catch { return { v: 1, next: 1, end: 100000, unspent: 0, unspentBtc: 0, checked: 0, moved: [] }; } })();
+  if (!H.still) { Object.assign(H, { still: [], moved: [], next: 1, checked: 0, unspent: 0, unspentBtc: 0 }); } // v2: keep the list of rewards that never moved
+  const day = (t) => Math.round((t - Date.UTC(2009, 0, 3)) / 864e5);
+  // coins seen moving in new blocks: take them off the 'still asleep' list right away
+  for (const i of st.items) if (i.fromH && i.fromH <= H.end) { const k = H.still.findIndex((x) => x[0] === i.fromH); if (k >= 0) { const x = H.still.splice(k, 1)[0]; H.unspent--; H.unspentBtc -= x[1]; H.moved.push([x[0], x[1], i.fromT, i.t, i.age, i.txid]); } }
   while (timeLeft() && H.next <= H.end) {
     const h = H.next;
     const hash = await get("/block-height/" + h, true);
@@ -81,7 +85,7 @@ try {
       if (o && o.spent && o.status && o.status.block_time) {
         const yrs = (o.status.block_time * 1000 - mined) / YEAR;
         if (yrs >= 5) H.moved.push([h, btc, mined, o.status.block_time * 1000, Math.round(yrs * 10) / 10, o.txid]);
-      } else if (o && !o.spent) { H.unspent++; H.unspentBtc += btc; }
+      } else if (o && !o.spent) { H.unspent++; H.unspentBtc += btc; H.still.push([h, btc, day(mined)]); }
       H.checked++;
     }
     H.next = h + 1;
