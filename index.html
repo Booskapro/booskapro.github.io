@@ -2386,7 +2386,9 @@ function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{..
      const x=cv.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);if(!rbOn()||!curMk.length)return;
      const pw=r.width-(c.priceScale("right").width()||0),FS=r.width<560?10.5:r.width<900?12:13.5;
      x.save();x.beginPath();x.rect(0,0,pw,r.height-26);x.clip();snapLabels(x,ch,curMk,{bg:isLight()?"#ffffff":"#0b0f17",small:r.width<560,minY:46},FS,pw,r.height-6);x.restore();};
-   charts.wk.drawLbl=draw;c.timeScale().subscribeVisibleLogicalRangeChange(()=>requestAnimationFrame(draw));new ResizeObserver(()=>requestAnimationFrame(draw)).observe(host);setTimeout(draw,200);}
+   charts.wk.drawLbl=draw;c.timeScale().subscribeVisibleLogicalRangeChange(()=>requestAnimationFrame(draw));
+   /* also redraw when the price axis is stretched/dragged (that does not fire a time-range event): watch the mapping every frame */
+   let sig="";const watch=()=>{try{if(host.offsetParent&&!charts.wk._snap&&rbOn()&&curMk.length){const m=curMk[0],k=[rbLine.priceToCoordinate(1000),rbLine.priceToCoordinate(100000),c.timeScale().timeToCoordinate(m.time),host.clientWidth,host.clientHeight].map(v=>v==null?"n":Math.round(v)).join(",");if(k!==sig){sig=k;draw();}}}catch(e){}requestAnimationFrame(watch);};requestAnimationFrame(watch);new ResizeObserver(()=>requestAnimationFrame(draw)).observe(host);setTimeout(draw,200);}
   {c.timeScale().setVisibleRange({from:toT(nowMs()-8*365.25*DAY),to:toT(nowMs()+180*DAY)});[...$("rangeSeg").children].forEach(x=>x.classList.toggle("on",x.dataset.r==="8"));} // default view: the last 8 years (clearer than all history)
   $("rangeSeg").onclick=e=>{const r=e.target.dataset.r;if(!r)return;[...e.currentTarget.children].forEach(b=>b.classList.toggle("on",b===e.target));
     if(r==="all")wkAll();else c.timeScale().setVisibleRange({from:toT(nowMs()-r*365.25*DAY),to:toT(nowMs()+(r==="1"?30:180)*DAY)});};
