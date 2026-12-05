@@ -86,7 +86,7 @@ try {
       // once: walk the history (newest -> oldest) for the first-in time and the last-out time
       if (!o.done && timeLeft()) {
         let after = o.scan || "", pages = 0;
-        while (pages < 8 && timeLeft()) {
+        while (pages < 30 && timeLeft()) {
           const txs = await get(`/address/${addr}/txs/chain${after ? "/" + after : ""}`); pages++;
           for (const t of txs) {
             const bt = t.status && t.status.block_time ? t.status.block_time * 1000 : null; if (!bt) continue;
