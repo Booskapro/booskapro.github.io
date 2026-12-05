@@ -146,16 +146,13 @@ try {
     const usd = (v) => v >= 1e9 ? "$" + (v / 1e9).toFixed(2) + "B" : v >= 1e6 ? "$" + (v / 1e6).toFixed(2) + "M" : "$" + Math.round(v).toLocaleString("en-US");
     const nf = (v) => v.toLocaleString("en-US");
     const msgs = [];
+    const usdFull = (v) => Math.round(v).toLocaleString("en-US") + " USD";
     for (const i of fresh.slice(0, 25)) msgs.push(
-      `💤 <b>Wallet seexday ayaa soo toosay!</b>\n` +
-      `${+i.btc.toFixed(4)} #BTC${i.px ? ` (≈ ${usd(i.btc * i.px)})` : ""} oo seexday <b>${i.age.toFixed(1)} sano</b> ayaa hadda la dhaqaajiyay.\n` +
-      `⛏ La qoday: ${d(i.fromT)}${i.fromH ? ` · block #${nf(i.fromH)}` : ""}\n` +
-      `🔗 <a href="https://mempool.space/tx/${i.txid}">Eeg on-chain</a> · <a href="https://booskapro.github.io/#wallets">Booska Cycle Clock</a>`);
+      `💤 Wallet seexday oo haysta ${+i.btc.toFixed(4)} #BTC${i.px ? ` (${usdFull(i.btc * i.px)})` : ""} ayaa hadda la dhaqaajiyay ${i.age.toFixed(1)} sano kadib!\n` +
+      `<a href="https://mempool.space/tx/${i.txid}">Details</a>`);
     for (const m of WMOVES) msgs.push(
-      `🐋 <b>Wallet weyn ayaa la dhaqaajiyay!</b>\n` +
-      `${nf(m.btc)} #BTC${statusPx ? ` (≈ ${usd(m.btc * statusPx)})` : ""}${m.asleepY ? ` kadib <b>${m.asleepY} sano</b>` : ""}${m.label ? ` · ${m.label}` : ""}\n` +
-      `👛 ${m.addr.slice(0, 8)}…${m.addr.slice(-6)}\n` +
-      `🔗 ${m.txid ? `<a href="https://mempool.space/tx/${m.txid}">Eeg on-chain</a>` : `<a href="https://mempool.space/address/${m.addr}">Eeg on-chain</a>`} · <a href="https://booskapro.github.io/#wallets">Booska Cycle Clock</a>`);
+      `🐋 Wallet weyn oo seexday${m.label ? ` (${m.label})` : ""} ayaa hadda diray ${nf(m.btc)} #BTC${statusPx ? ` (${usdFull(m.btc * statusPx)})` : ""}${m.asleepY ? ` ${m.asleepY} sano kadib` : ""}!\n` +
+      `<a href="${m.txid ? "https://mempool.space/tx/" + m.txid : "https://mempool.space/address/" + m.addr}">Details</a>`);
     let sent = 0;
     for (const text of msgs) {
       const r = await fetch(`https://api.telegram.org/bot${TOK}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" },
