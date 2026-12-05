@@ -20,6 +20,10 @@ jobs:
           node-version: 20
       - name: Update data (never deletes)
         run: node update.mjs
+      - name: Dormant coins (old wallets that move)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node tools/dormant.mjs
       - name: Save to the repository
         run: |
           git config user.name "booska-bot"

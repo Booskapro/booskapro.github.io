@@ -1,0 +1,77 @@
+// Dormant coins watcher (runs inside the robot, every ~10 min)
+// Looks at every new block on mempool.space and records inputs that spend coins
+// which had not moved for >= 10 years (mostly early-miner P2PK outputs, 50 BTC each).
+// Writes dormant.json. Never throws: a failure here must not stop the main robot.
+import fs from "node:fs";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const FILE = path.join(ROOT, "dormant.json");
+const API = "https://mempool.space/api";
+const YEAR = 365.25 * 864e5;
+const MIN_AGE = 10;            // years
+const BUDGET_MS = 100e3;       // stop after ~100 s, continue next run
+const MAX_CALLS = 450;
+const KEEP_DAYS = 120;
+
+const t0 = Date.now();
+let calls = 0;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function get(u, text) {
+  for (let a = 0; a < 3; a++) {
+    calls++;
+    const r = await fetch(API + u, { headers: { "User-Agent": "booska-cycle-clock" } }).catch(() => null);
+    if (r && r.ok) return text ? (await r.text()).trim() : r.json();
+    if (r && r.status === 429) await sleep(3000 * (a + 1)); else await sleep(600);
+  }
+  throw new Error("mempool.space " + u);
+}
+const timeLeft = () => Date.now() - t0 < BUDGET_MS && calls < MAX_CALLS;
+
+const st = (() => { try { return JSON.parse(fs.readFileSync(FILE, "utf8")); } catch { return { v: 1, items: [] }; } })();
+const statusPx = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, "status.json"), "utf8")).price || null; } catch { return null; } })();
+
+try {
+  const tip = +(await get("/blocks/tip/height", true));
+  if (!st.last) st.last = tip - 3;              // first run: start 3 blocks back, no big backfill
+  if (tip - st.last > 30) { st.skipped = (st.skipped || 0) + (tip - 30 - st.last); st.last = tip - 30; st.cur = null; } // never fall far behind
+  const statusCache = {};
+  while (timeLeft()) {
+    const h = st.cur ? st.cur.h : st.last + 1;
+    if (h > tip) break;
+    if (!st.cur) {
+      const hash = await get("/block-height/" + h, true);
+      const blk = await get("/block/" + hash);
+      st.cur = { h, hash, time: blk.timestamp * 1000, n: blk.tx_count, start: 0 };
+    }
+    const c = st.cur;
+    const txs = await get(`/block/${c.hash}/txs/${c.start}`);
+    for (const tx of txs) {
+      for (const vin of tx.vin || []) {
+        if (vin.is_coinbase || !vin.prevout) continue;
+        const p = vin.prevout;
+        // candidates: pay-to-pubkey (2009–2012 era) or an untouched 50 BTC block reward
+        if (p.scriptpubkey_type !== "p2pk" && p.value !== 5e9) continue;
+        let s = statusCache[vin.txid];
+        if (!s) { s = statusCache[vin.txid] = await get(`/tx/${vin.txid}/status`); }
+        if (!s || !s.block_time) continue;
+        const age = (c.time - s.block_time * 1000) / YEAR;
+        if (age < MIN_AGE) continue;
+        st.items.push({ t: c.time, h: c.h, txid: tx.txid, from: vin.txid, fromH: s.block_height, fromT: s.block_time * 1000,
+          btc: p.value / 1e8, age: Math.round(age * 10) / 10, type: p.scriptpubkey_type, px: statusPx });
+      }
+    }
+    if (txs.length < 25 || c.start + 25 >= c.n) { st.last = c.h; st.cur = null; }
+    else c.start += 25;
+  }
+  st.ok = true; st.err = null;
+} catch (e) {
+  st.ok = false; st.err = String(e.message || e).slice(0, 200);
+}
+const cut = Date.now() - KEEP_DAYS * 864e5;
+const seen = new Set();
+st.items = st.items.filter((i) => i.t >= cut && !seen.has(i.txid + i.from) && seen.add(i.txid + i.from)).sort((a, b) => b.t - a.t).slice(0, 600);
+st.updated = new Date().toISOString();
+st.calls = calls;
+fs.writeFileSync(FILE, JSON.stringify(st, null, 1));
+console.log(`dormant: last block ${st.last}${st.cur ? " (in progress " + st.cur.h + "@" + st.cur.start + ")" : ""} · ${st.items.length} items · ${calls} calls · ${st.ok ? "ok" : "ERR " + st.err}`);
