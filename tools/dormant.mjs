@@ -148,10 +148,10 @@ try {
     const msgs = [];
     const usdFull = (v) => Math.round(v).toLocaleString("en-US") + " USD";
     for (const i of fresh.slice(0, 25)) msgs.push(
-      `💤 Wallet seexday oo haysta ${+i.btc.toFixed(4)} #BTC${i.px ? ` (${usdFull(i.btc * i.px)})` : ""} ayaa hadda la dhaqaajiyay ${i.age.toFixed(1)} sano kadib!\n` +
+      `💤 A dormant address containing ${+i.btc.toFixed(4)} #BTC${i.px ? ` (${usdFull(i.btc * i.px)})` : ""} has just been activated after ${i.age.toFixed(1)} years!\n` +
       `<a href="https://mempool.space/tx/${i.txid}">Details</a>`);
     for (const m of WMOVES) msgs.push(
-      `🐋 Wallet weyn oo seexday${m.label ? ` (${m.label})` : ""} ayaa hadda diray ${nf(m.btc)} #BTC${statusPx ? ` (${usdFull(m.btc * statusPx)})` : ""}${m.asleepY ? ` ${m.asleepY} sano kadib` : ""}!\n` +
+      `🐋 A dormant whale${m.label ? ` (${m.label})` : ""} has just moved ${nf(m.btc)} #BTC${statusPx ? ` (${usdFull(m.btc * statusPx)})` : ""}${m.asleepY ? ` after ${m.asleepY} years` : ""}!\n` +
       `<a href="${m.txid ? "https://mempool.space/tx/" + m.txid : "https://mempool.space/address/" + m.addr}">Details</a>`);
     let sent = 0;
     for (const text of msgs) {
