@@ -487,6 +487,19 @@ footer .fx img{width:52px;height:52px}
 .fx-t small{color:var(--mu);font-size:12px}
 .fbot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:30px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--mu)}
 @media(max-width:820px){.fgrid{grid-template-columns:1fr 1fr}.fbrand{grid-column:1/-1}footer .fcred{grid-column:1/-1;justify-content:flex-start}}
+
+/* cycle journey timeline */
+.tlleg{display:flex;flex-wrap:wrap;gap:8px 20px;margin:6px 0 4px;font-size:13px;color:var(--mu)}.tlleg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;border:1px solid var(--line)}.tlleg b{font-weight:500}
+#cycTL{margin-top:6px}.tlr{display:grid;grid-template-columns:78px 1fr;align-items:center;height:104px;border-bottom:1px solid var(--line);padding-right:34px}.tlr:last-child{border-bottom:0}
+.tly{font-size:26px;font-weight:800;color:var(--mu);font-variant-numeric:tabular-nums}.tlr.cur .tly{color:var(--or)}
+.tll{position:relative;height:14px;display:flex;margin-left:8px}.tls{position:relative;height:100%}
+.tls.g{width:var(--a);background:linear-gradient(90deg,#14532d,#22c55e);border-radius:8px 0 0 8px}.tls.r{width:var(--b);background:linear-gradient(90deg,#ef4444,#7f1d1d);border-radius:0 8px 8px 0}
+.tlr.cur .tls.g{background:linear-gradient(90deg,#7c2d12,#F7931A)}.tls.r.prov{background:repeating-linear-gradient(90deg,#F7931A 0 12px,#c2410c 12px 19px);box-shadow:0 0 18px rgba(247,147,26,.4)}
+.tls.g.live{background:repeating-linear-gradient(90deg,#22c55e 0 12px,#166534 12px 19px);border-radius:8px}
+.tls span{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);white-space:nowrap;font-size:16px;font-weight:800}.tls.g span{color:#22c55e}.tls.r span{color:#f87171}.tlr.cur .tls span{color:var(--or)}
+.tlp{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:4px solid var(--card);z-index:2}.tlp.h{left:0;background:#e5e7eb}.tlp.t{left:var(--a);background:#ef4444}.tlp.b{left:calc(var(--a) + var(--b));background:#22c55e}.tlp.b.pv{background:#facc15;box-shadow:0 0 12px #facc15}.tlp.now{left:var(--a);background:#facc15}
+.tll label{position:absolute;top:20px;font-size:13px;color:var(--mu);transform:translateX(-50%);white-space:nowrap}.tlt{left:var(--a)}.tlb{left:calc(var(--a) + var(--b))}
+@media(max-width:700px){.tlr{grid-template-columns:52px 1fr;height:92px;padding-right:26px}.tly{font-size:18px}.tls span{font-size:12px;bottom:18px}.tll label{font-size:11px}.tlp{width:16px;height:16px;margin:-8px 0 0 -8px;border-width:3px}.tll{height:10px}}
 </style>
 </head>
 <body>
@@ -543,6 +556,12 @@ footer .fx img{width:52px;height:52px}
   <div class="card" style="margin-top:16px">
     <div class="ch"><div><p class="ct" data-t="t_dd">Inta uu ka hooseeyo ATH</p><p class="cs" data-t="t_dd_s">Marka loo eego ATH-ga rasmiga ah (qiimaha ugu sarreeya abid). Khadka = xiritaanka toddobaadka · calaamadaha = low-ga dhabta ah ee wareeg kasta.</p></div></div>
     <div class="chart md" id="chDD"></div>
+    <p class="cfoot" data-t="c_src">Xogta: median Coinbase · Kraken · Bitstamp (2014 →) · taariikhda hore: Bitstamp / Coin Metrics · Booska Cycle Clock</p>
+  </div>
+  <div class="card" id="tlCard" style="margin-top:16px">
+    <div class="ch"><div><p class="ct" data-t="t_tl">Safarka wareeg kasta · halving → top → bottom</p><p class="cs" data-t="t_tl_s">Dhererka khadka = inta bil ay qaadatay · tirada = koror ama dhac</p></div></div>
+    <div class="tlleg"><span><i style="background:#e5e7eb"></i>Halving</span><span><i style="background:#ef4444"></i>Top</span><span><i style="background:#22c55e"></i>Bottom</span><span><i style="background:#facc15"></i><b data-t="tl_prov">Bottom la tuhunsan (hadda)</b></span></div>
+    <div id="cycTL"></div>
     <p class="cfoot" data-t="c_src">Xogta: median Coinbase · Kraken · Bitstamp (2014 →) · taariikhda hore: Bitstamp / Coin Metrics · Booska Cycle Clock</p>
   </div>
   <div class="card" style="margin-top:16px">
@@ -1206,7 +1225,7 @@ const T={so:{
  t_conf:"Xaqiijinta bottom-ka",t_conf_s:"Weekly close > Low × 1.20",t_pc:"Qiimaha iyo sagxadda",t_pc_s:"Buluug = qiimaha · cad = trend · cagaar = sagxadda bottom-ka (trend × 0.5)",
  k_cycles:"Wareegyada",cy_lead:"Wareeg kasta: halving → top → bottom → halving xiga. Charts-ka farta ku wareeji, labada farna ku weynee.",
  t_wk:"Qiimaha – weekly",t_wk_s:"Shumac kasta = hal toddobaad · trend iyo sagxadda bottom-ka",lg_up:"Toddobaad kor",lg_dn:"Toddobaad hoos",lg_floor:"Sagxad (×0.5)",
- t_dd:"Inta uu ka hooseeyo ATH",f_tag:"Saacadda wareegga Bitcoin · xog live ah oo laga hubiyay Coinbase, Kraken iyo Bitstamp.",f_pages:"Bogagga",f_info:"Macluumaad",f_follow:"Raac si aad u hesho cusbooneysiinta",f_rights:"Xuquuqda oo dhan way dhowran yihiin",c_src:"Xogta: median Coinbase · Kraken · Bitstamp (2014 →) · taariikhda hore: Bitstamp / Coin Metrics · Booska Cycle Clock",t_dd_s:"Marka loo eego ATH-ga rasmiga ah (qiimaha ugu sarreeya abid). Khadka = xiritaanka toddobaadka · calaamadaha = low-ga dhabta ah ee wareeg kasta.",
+ t_dd:"Inta uu ka hooseeyo ATH",t_tl:"Safarka wareeg kasta · halving → top → bottom",t_tl_s:"Dhererka khadka = inta bil ay qaadatay · tirada = koror ama dhac",tl_prov:"Bottom la tuhunsan (hadda)",f_tag:"Saacadda wareegga Bitcoin · xog live ah oo laga hubiyay Coinbase, Kraken iyo Bitstamp.",f_pages:"Bogagga",f_info:"Macluumaad",f_follow:"Raac si aad u hesho cusbooneysiinta",f_rights:"Xuquuqda oo dhan way dhowran yihiin",c_src:"Xogta: median Coinbase · Kraken · Bitstamp (2014 →) · taariikhda hore: Bitstamp / Coin Metrics · Booska Cycle Clock",t_dd_s:"Marka loo eego ATH-ga rasmiga ah (qiimaha ugu sarreeya abid). Khadka = xiritaanka toddobaadka · calaamadaha = low-ga dhabta ah ee wareeg kasta.",
  t_ov:"Wareegyada oo isku chart ah",t_ov_s:"Halving = 1x · daaqadaha TOP iyo BOTTOM waxaa laga xisaabiyay wareegyadii hore",
  t_hist:"Taariikhda wareegyada",t_hist_s:"Top iyo bottom kasta – taariikh, qiime, maalmo halving kaddib, saacad",hist_note:"Qiimayaasha top/bottom waa kuwa maalinta ugu sarreeya/hooseeya (intraday). Charts-ka waxay isticmaalaan xiritaanka.",
  k_price:"Qiimaha",pr_h:"Heerarka muhiimka ah ee wareeggan",pr_lead:"Halka qiimuhu ka joogo heer kasta. Lambarrada si toos ah ayay isu cusboonaysiiyaan.",t_lad:"Jaranjarada qiimaha",t_lad_s:"Heerarka, sare ilaa hoos (miisaan log)",t_lv:"Heerarka chart-ka",t_lv_s:"Qiimaha 2 sano ee u dambeeyay + heerarka",
@@ -1242,7 +1261,7 @@ const T={so:{
  t_conf:"Bottom confirmation",t_conf_s:"Weekly close > Low × 1.20",t_pc:"Price and floor",t_pc_s:"Blue = price · white = trend · green = bottom floor (trend × 0.5)",
  k_cycles:"Cycles",cy_lead:"Every cycle: halving → top → bottom → next halving. Drag the charts with a finger, pinch to zoom.",
  t_wk:"Price – weekly",t_wk_s:"Each candle = one week · trend and bottom floor",lg_up:"Up week",lg_dn:"Down week",lg_floor:"Floor (×0.5)",
- t_dd:"Distance below the all-time high",f_tag:"The Bitcoin cycle clock · live data checked against Coinbase, Kraken and Bitstamp.",f_pages:"Pages",f_info:"Info",f_follow:"Follow for updates",f_rights:"All rights reserved",c_src:"Data: median of Coinbase · Kraken · Bitstamp (2014 →) · earlier history: Bitstamp / Coin Metrics · Booska Cycle Clock",t_dd_s:"Measured from the official ATH (highest price ever). Line = weekly close · markers = each cycle's real low.",
+ t_dd:"Distance below the all-time high",t_tl:"Each cycle's journey · halving → top → bottom",t_tl_s:"Line length = months taken · number = gain or drop",tl_prov:"Suspected bottom (now)",f_tag:"The Bitcoin cycle clock · live data checked against Coinbase, Kraken and Bitstamp.",f_pages:"Pages",f_info:"Info",f_follow:"Follow for updates",f_rights:"All rights reserved",c_src:"Data: median of Coinbase · Kraken · Bitstamp (2014 →) · earlier history: Bitstamp / Coin Metrics · Booska Cycle Clock",t_dd_s:"Measured from the official ATH (highest price ever). Line = weekly close · markers = each cycle's real low.",
  t_ov:"All cycles on one chart",t_ov_s:"Halving = 1x · TOP and BOTTOM windows computed from past cycles",
  t_hist:"Cycle history",t_hist_s:"Every top and bottom – date, price, days after halving, clock time",hist_note:"Top/bottom prices are intraday highs/lows. Charts use closes.",
  k_price:"Price",pr_h:"The key levels of this cycle",pr_lead:"Where price sits against each level. Numbers update automatically.",t_lad:"Price ladder",t_lad_s:"Levels, top to bottom (log scale)",t_lv:"Levels on the chart",t_lv_s:"Last 2 years of price + levels",
@@ -2425,7 +2444,22 @@ function route(){let p=(location.hash||"#saacadda").slice(1);if(!PAGES.includes(
   requestAnimationFrame(()=>{try{
     if(p==="saacadda")mkPrice();if(p==="wareegyada"){mkWeekly();mkDD();mkOv();}if(p==="qaacidada")mkOsc();
   }catch(e){console.error(e);}});}
-function renderAll(){try{buildModel();renderLive();renderDash();renderCycles();renderPrice();renderSignal();renderFormulas();renderAbout();renderHowClock();renderArchive();runCalc();renderInvest();fitNav();}catch(e){console.error(e);}}
+/* cycle journey: halving → top → bottom, one row per cycle, built from the verified events + weekly closes.
+   A new halving adds a new row by itself; a suspected bottom is dotted until it is confirmed. */
+function renderTL(){const el=$("cycTL");if(!el||!M||!M.ev||!S.weekly||!S.weekly.length)return;
+  const wk=S.weekly,pxAt=t=>{const r=wk.find(x=>x.t>=t);return r?r.c:wk[wk.length-1].c;},now=nowMs(),last=wk[wk.length-1].c,MOm=30.44*DAY;
+  const gx=g=>"×"+(g>=10?g.toFixed(0):g.toFixed(1)),bil=m=>`${Math.round(m)} ${L("bil","mo")}`,cut=n=>"$"+nf(Math.round(n));
+  const rows=[];for(let n=1;n<HALV.length||n<=Math.floor(curBlock()/HALVING_BLOCKS);n++){const h=halvingMs(n);if(!h||h>now)break;
+    const c=M.ev.find(x=>x.n===n),hp=pxAt(h),y=new Date(h).getUTCFullYear();
+    if(c&&c.top&&c.top.t>h){const m1=(c.top.t-h)/MOm,b=c.bot&&c.bot.t>c.top.t?c.bot:null,m2=b?(b.t-c.top.t)/MOm:(now-c.top.t)/MOm,bp=b?b.p:last;
+      rows.push({y,m1,m2,g:c.top.p/hp,dd:(bp/c.top.p-1)*100,tp:c.top.p,bp,prov:!b||!!b.prov,open:!b});}
+    else rows.push({y,m1:(now-h)/MOm,m2:0,g:last/hp,tp:null,live:1});}
+  const mx=Math.max(34,...rows.map(r=>r.m1+r.m2)),curY=rows.length?rows[rows.length-1].y:0;
+  el.innerHTML=rows.map(r=>{const a=r.m1/mx*100,b=r.m2/mx*100,cur=r.y===curY;
+    return`<div class="tlr${cur?" cur":""}"><div class="tly">${r.y}</div><div class="tll" style="--a:${a.toFixed(2)}%;--b:${b.toFixed(2)}%">
+      <div class="tls g${r.live?" live":""}"><span>${gx(r.g)} · ${bil(r.m1)}${r.live?" · "+L("socda","ongoing"):""}</span></div>${r.tp?`<div class="tls r${r.prov?" prov":""}"><span>${r.dd.toFixed(0)}% · ${bil(r.m2)}</span></div>`:""}
+      <em class="tlp h"></em>${r.tp?`<em class="tlp t"></em><em class="tlp b${r.prov?" pv":""}"></em><label class="tlt">${cut(r.tp)}</label><label class="tlb">${cut(r.bp)}</label>`:`<em class="tlp now"></em>`}</div></div>`;}).join("");}
+function renderAll(){try{buildModel();renderLive();renderDash();renderCycles();renderTL();renderPrice();renderSignal();renderFormulas();renderAbout();renderHowClock();renderArchive();runCalc();renderInvest();fitNav();}catch(e){console.error(e);}}
 function rebuildCharts(){for(const w of PC.W){try{w.c.remove();}catch(e){}}PC.W=[];for(const k of Object.keys(charts)){try{charts[k].c.remove();}catch(e){}delete charts[k];}
   document.querySelectorAll(".band").forEach(b=>b.remove());route();}
 async function tick(full){
