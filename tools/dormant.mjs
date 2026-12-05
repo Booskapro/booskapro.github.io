@@ -151,7 +151,14 @@ try {
     const nf = (v) => v.toLocaleString("en-US");
     const msgs = [];
     const usdFull = (v) => Math.round(v).toLocaleString("en-US") + " USD";
-    for (const i of fresh.slice(0, 25)) msgs.push(
+    // big transactions: one message per transaction (sum of its old coins); 50 BTC rewards: one per coin, like Whale Alert
+    const byTx = {}; for (const i of fresh) (byTx[i.txid] = byTx[i.txid] || []).push(i);
+    const one = [];
+    for (const [txid, g] of Object.entries(byTx)) {
+      if (g.length > 1 && g.some((x) => x.btc !== 50)) one.push({ ...g[0], btc: g.reduce((t, x) => t + x.btc, 0), age: Math.max(...g.map((x) => x.age)) });
+      else one.push(...g);
+    }
+    for (const i of one.slice(0, 25)) msgs.push(
       `💤 A dormant address containing ${+i.btc.toFixed(4)} #BTC${i.px ? ` (${usdFull(i.btc * i.px)})` : ""} has just been activated after ${i.age.toFixed(1)} years!\n` +
       `<a href="https://mempool.space/tx/${i.txid}">Details</a>`);
     for (const m of WMOVES) msgs.push(
