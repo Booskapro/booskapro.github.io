@@ -16,10 +16,10 @@ jobs:
         env:
           TOK: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEXT: ${{ github.event.inputs.text }}
         run: |
           [ -n "$TOK" ] || { echo "no TELEGRAM_BOT_TOKEN"; exit 1; }
           [ -n "$CHAT" ] || { echo "no TELEGRAM_CHAT_ID"; exit 1; }
-          TEXT="${{ github.event.inputs.text }}"
           [ -n "$TEXT" ] || TEXT='✅ Booska Whale Alert is ready.'
           R=$(curl -s -X POST "https://api.telegram.org/bot${TOK}/sendMessage" --data-urlencode "chat_id=${CHAT}" --data-urlencode "text=${TEXT}" -d parse_mode=HTML -d disable_web_page_preview=true)
           echo "$R" | grep -o '"ok":[a-z]*\|"description":"[^"]*"'
