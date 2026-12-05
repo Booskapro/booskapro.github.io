@@ -143,7 +143,8 @@ try {
 // ---- Telegram alert (only if the secrets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set)
 {
   const TOK = process.env.TELEGRAM_BOT_TOKEN, CHAT = process.env.TELEGRAM_CHAT_ID;
-  const fresh = NEW.map((i) => st.items[i]).filter((i) => i && Date.now() - i.t < 6 * 3600e3);
+  st.sent = st.sent || [];
+  const fresh = NEW.map((i) => st.items[i]).filter((i) => i && Date.now() - i.t < 6 * 3600e3 && !st.sent.includes(i.txid + ":" + i.from)); // never send the same coin twice
   if (TOK && CHAT && (fresh.length || WMOVES.length)) {
     const M = ["Jan","Feb","Mar","Abr","May","Jun","Lul","Ogo","Seb","Okt","Nof","Dis"];
     const d = (t) => { const x = new Date(t); return `${x.getUTCDate()} ${M[x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
@@ -171,6 +172,7 @@ try {
       if (r && r.ok) sent++; else console.log("telegram: failed", r ? r.status : "network");
       await sleep(1100);
     }
+    for (const i of fresh) st.sent.push(i.txid + ":" + i.from); st.sent = st.sent.slice(-2000);
     console.log(`telegram: sent ${sent}/${msgs.length}`);
   } else if (!TOK || !CHAT) console.log("telegram: off (no secrets)");
 }
