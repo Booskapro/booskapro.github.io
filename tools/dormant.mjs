@@ -34,6 +34,7 @@ const statusPx = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT
 
 try {
   const tip = +(await get("/blocks/tip/height", true));
+  if (!st.since) st.since = new Date().toISOString();
   if (!st.last) st.last = tip - 3;              // first run: start 3 blocks back, no big backfill
   if (tip - st.last > 30) { st.skipped = (st.skipped || 0) + (tip - 30 - st.last); st.last = tip - 30; st.cur = null; } // never fall far behind
   const statusCache = {};
