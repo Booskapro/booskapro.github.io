@@ -519,6 +519,8 @@ footer .fx img{width:52px;height:52px}
 .sgs b{display:block;font-size:13.5px;color:var(--tx)}.sgs span{display:block;font-size:12px;color:var(--mu);margin-top:3px}
 .sgdet{margin-top:14px}.sgdet summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--or)}
 @media(max-width:820px){.sgx{grid-template-columns:1fr}.sgr{max-width:420px;margin:0 auto}.sgk{grid-template-columns:1fr 1fr}.sgk b{font-size:21px}.sgi{padding:10px 12px;grid-template-columns:34px 1fr auto;gap:10px}.sgi i{width:32px;height:32px}.sgi strong{font-size:17px}}
+
+.bt-d{display:block;font-size:12.5px;font-weight:600;color:var(--or);margin:1px 0 2px}
 </style>
 </head>
 <body>
@@ -1794,29 +1796,29 @@ function renderBotMeter(){const el=$("botMeter");if(!el)return;
   <p class="cs" style="margin-top:6px">${L("Xog taariikhi ah (3 wareeg) · ma aha talo maaliyadeed","Historical pattern (3 cycles) · not financial advice")}</p>`;}
 /* how many months each bottom needed until it was confirmed (first weekly close ≥ Low×1.20 and ≥ Low×1.50) – all from the weekly candles */
 function confWeek(b,k){const t0=monday(evT(b));for(const w of S.weekly){if(w.t<t0)continue;if(w.t+7*DAY>nowMs())break;if(w.c>=b.p*k)return w.t+6*DAY;}return null;}
-function botTimeTable(cur){const mo=(a,b)=>(b-a)/DAY/30.44,f=x=>x.toFixed(1).replace(/\.0$/,""),bil=L("bil","mo");
+function botTimeTable(cur){const mo=(a,b)=>(b-a)/DAY/30.44,f=x=>x.toFixed(1).replace(/\.0$/,""),bil=L("bil","mo"),dd=(a,b)=>`<span class="bt-d">${nf(Math.round((b-a)/DAY))} ${L("maalmood","days")}</span>`;
   const topOf=b=>evList("top").filter(t=>evT(t)<evT(b)).pop();
   const past=evList("bottom").filter(b=>b.status!=="broken"&&b!==cur).map(b=>{const t=evT(b),tp=topOf(b),a=confWeek(b,CONF),c=confWeek(b,CONF2);
     return{b,t,tp,mt:tp?mo(evT(tp),t):null,a,c,ma:a?mo(t,a):null,mc:c?mo(t,c):null};}).filter(r=>r.tp&&r.ma!=null&&r.mc!=null);
   if(!past.length)return"";
   const rng=k=>{const v=past.map(r=>r[k]);return[Math.min(...v),Math.max(...v)];},[tl,th]=rng("mt"),[cl,ch]=rng("mc");
   const ct=evT(cur),ctp=topOf(cur),el=mo(ct,nowMs()),ca=confWeek(cur,CONF),cc=confWeek(cur,CONF2),mtc=ctp?mo(evT(ctp),ct):null;
-  const cell=(d,m)=>`<b>${f(m)} ${bil}</b><br><span class="mu">${dstr(d)}</span>`;
+  const cell=(d,m,from)=>`<b>${f(m)} ${bil}</b>${dd(from,d)}<span class="mu" style="display:block">${dstr(d)}</span>`;
   const wait=`⏳ <b>${el<1?Math.max(1,Math.round(el*30.44))+" "+L(Math.round(el*30.44)<=1?"maalin":"maalmood","days"):f(el)+" "+bil}</b><br><span class="mu">${L("ilaa hadda","so far")}</span>`;
   const rows=past.map(r=>`<tr><td><b>${new Date(r.t).getUTCFullYear()}</b></td>
     <td><span class="tp">${usd(r.tp.p)}</span><br><span class="mu">${dstr(evT(r.tp))}</span></td>
-    <td><b>${f(r.mt)} ${bil}</b></td>
+    <td><b>${f(r.mt)} ${bil}</b>${dd(evT(r.tp),r.t)}</td>
     <td><span class="lw">${usd(r.b.p)}</span><br><span class="mu">${dstr(r.t)}</span></td>
-    <td>${cell(r.a,r.ma)}</td><td>${cell(r.c,r.mc)}</td></tr>`).join("");
+    <td>${cell(r.a,r.ma,r.t)}</td><td>${cell(r.c,r.mc,r.t)}</td></tr>`).join("");
   const now=`<tr class="bt-now"><td><b>${new Date(ct).getUTCFullYear()}</b></td>
     <td><span class="tp">${ctp?usd(ctp.p):"–"}</span><br><span class="mu">${ctp?dstr(evT(ctp)):""}</span></td>
-    <td><b>${mtc!=null?f(mtc)+" "+bil:"–"}</b>${cur.status!=="confirmed"?`<br><span class="mu">${L("wuu is beddeli karaa","may still change")}</span>`:""}</td>
+    <td><b>${mtc!=null?f(mtc)+" "+bil:"–"}</b>${ctp?dd(evT(ctp),ct):""}${cur.status!=="confirmed"?`<span class="mu">${L("wuu is beddeli karaa","may still change")}</span>`:""}</td>
     <td><span class="lw">${usd(cur.p)}</span><br><span class="mu">${dstr(ct)}</span></td>
-    <td>${ca?cell(ca,mo(ct,ca)):wait}</td>
-    <td>${cc?cell(cc,mo(ct,cc)):`⏳ <span class="mu">${L("taariikh ahaan","history")}:</span><br><b>${dstr(ct+cl*30.44*DAY).replace(/^\d+ /,"")} – ${dstr(ct+ch*30.44*DAY).replace(/^\d+ /,"")}</b>`}</td></tr>`;
+    <td>${ca?cell(ca,mo(ct,ca),ct):wait}</td>
+    <td>${cc?cell(cc,mo(ct,cc),ct):`⏳ <span class="mu">${L("taariikh ahaan","history")}:</span><br><b>${dstr(ct+cl*30.44*DAY).replace(/^\d+ /,"")} – ${dstr(ct+ch*30.44*DAY).replace(/^\d+ /,"")}</b>`}</td></tr>`;
   return`<div class="bt"><p class="bt-h">${L("Waqtiyada wareeg kasta: top → low → xaqiijin","Timing of every cycle: top → low → confirmation")}</p><div class="tscroll">
    <table class="bt-t"><thead><tr><th>${L("Wareeg","Cycle")}</th><th>Top</th><th>Top → Low</th><th>Low</th><th>Low → ×1.20</th><th>Low → ×1.50 ✔</th></tr></thead><tbody>${rows}${now}</tbody></table></div>
-   <p class="cs">${L(`Wareegyadii hore: top → low = ${f(tl)}–${f(th)} bilood · low → xaqiijin buuxda (×1.50) = ${f(cl)}–${f(ch)} bilood. Bilaha waxaa laga tiriyaa maalinta dhacdada ilaa toddobaadka xiritaankiisu gaaro heerka.`,`Past cycles: top → low = ${f(tl)}–${f(th)} months · low → full confirmation (×1.50) = ${f(cl)}–${f(ch)} months. Counted from the day of the event to the weekly close that reached the level.`)}</p></div>`;}
+   <p class="cs">${L(`Wareegyadii hore: top → low = ${f(tl)}–${f(th)} bilood (${Math.round(tl*30.44)}–${Math.round(th*30.44)} maalmood) · low → xaqiijin buuxda (×1.50) = ${f(cl)}–${f(ch)} bilood (${Math.round(cl*30.44)}–${Math.round(ch*30.44)} maalmood). Bilaha waxaa laga tiriyaa maalinta dhacdada ilaa toddobaadka xiritaankiisu gaaro heerka.`,`Past cycles: top → low = ${f(tl)}–${f(th)} months (${Math.round(tl*30.44)}–${Math.round(th*30.44)} days) · low → full confirmation (×1.50) = ${f(cl)}–${f(ch)} months (${Math.round(cl*30.44)}–${Math.round(ch*30.44)} days). Counted from the day of the event to the weekly close that reached the level.`)}</p></div>`;}
 
 function renderHowClock(){const el=$("abClock");if(!el)return;
   el.innerHTML=`<p class="ct">${L("Saacadda: qaacidada iyo midabada","The clock: formula and colours")}</p>
@@ -1881,7 +1883,11 @@ async function chartSnap(ch,W,H,T){T=T||SNAPT.dark;const c=ch.c,FS=Math.round(W/
   c.applyOptions({autoSize:false,layout:{background:{type:"solid",color:T.bg},textColor:T.axis,fontSize:FS},grid:{vertLines:{visible:!!T.vgrid,color:T.grid,style:T.gstyle||0},horzLines:{color:T.grid,style:T.gstyle||0}},
     watermark:{visible:!(ch.rbOn&&ch.rbOn()),fontSize:Math.round(W/16),color:T.wm}});
   if(ch.rbMask)ch.rbMask.applyOptions({topColor:T.bg,bottomColor:T.bg});
-  const rb=!!(ch.rbOn&&ch.rbOn()),lr=c.timeScale().getVisibleLogicalRange();ch._lr=lr;c.resize(W,H,true);if(lr)c.timeScale().setVisibleLogicalRange({from:lr.from,to:lr.to+(lr.to-lr.from)*0.07}); // bands run ~2.5 years past today, so the extra room stays coloured // same view as on screen + a little room for the last label
+  const lr=c.timeScale().getVisibleLogicalRange(),vr=c.timeScale().getVisibleRange();ch._lr=lr;c.resize(W,H,true);
+  /* picture = the start the viewer chose → today + a little room (never empty future), price axis fitted to the data */
+  if(vr&&typeof vr.from==="number"){const now=Math.floor(nowMs()/1000),from=Math.min(vr.from,now-86400*30);c.timeScale().setVisibleRange({from,to:now+Math.round((now-from)*0.06)});}
+  else if(lr)c.timeScale().setVisibleLogicalRange({from:lr.from,to:lr.to+(lr.to-lr.from)*0.07});
+  try{c.priceScale("right").applyOptions({autoScale:true});}catch(e){} // same view as on screen + a little room for the last label
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,80))));
   const cv=c.takeScreenshot(),x=cv.getContext("2d"),k=cv.width/W,ts=c.timeScale(),pw=W-(c.priceScale("right").width()||0);
   x.save();x.scale(k,k);
