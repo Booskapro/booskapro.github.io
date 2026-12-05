@@ -51,9 +51,13 @@ try {
     const c = st.cur;
     const txs = await get(`/block/${c.hash}/txs/${c.start}`);
     for (const tx of txs) {
+      // big transactions (>= 500 BTC in): also check its 10 largest inputs, whatever their size
+      const ins = (tx.vin || []).filter((v) => !v.is_coinbase && v.prevout);
+      const big = ins.reduce((t, v) => t + v.prevout.value, 0) >= 5e10 ? new Set(ins.slice().sort((x, y) => y.prevout.value - x.prevout.value).slice(0, 10)) : null;
       for (const vin of tx.vin || []) {
         if (vin.is_coinbase || !vin.prevout) continue;
         const p = vin.prevout;
+        if (big && big.has(vin) && p.scriptpubkey_type !== "p2pk" && p.value < 5e9) { /* checked below */ } else
         // candidates: pay-to-pubkey (2009–2012 era) or an untouched 50 BTC block reward
         if (p.scriptpubkey_type !== "p2pk" && p.value < 5e9) continue; // early-miner coins, or any single coin of >= 50 BTC
         let s = statusCache[vin.txid];
