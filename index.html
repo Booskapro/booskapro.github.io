@@ -502,7 +502,7 @@ footer .fx img{width:52px;height:52px}
 @media(max-width:700px){.tlr{grid-template-columns:52px 1fr;height:92px;padding-right:26px}.tly{font-size:18px}.tls span{font-size:12px;bottom:18px}.tll label{font-size:11px}.tlp{width:16px;height:16px;margin:-8px 0 0 -8px;border-width:3px}.tll{height:10px}}
 
 /* signal page v2: radar + list + KPIs + strip */
-.sgx{display:grid;grid-template-columns:minmax(300px,440px) 1fr;gap:28px;align-items:center}
+.sgx{display:grid;grid-template-columns:minmax(340px,1fr) 1.3fr;gap:28px;align-items:center}
 .sgr{position:relative}.sgr svg{width:100%;height:auto;display:block}.sgsc{text-align:center;margin-top:-6px}.sgsc b{font-size:46px;font-weight:800;color:var(--tx)}.sgsc b small{font-size:22px;color:var(--mu)}.sgsc span{display:block;font-size:13px;color:var(--mu)}
 .sgm .big{font-size:26px}#sgRows{margin:14px 0 12px}
 .sgi{display:grid;grid-template-columns:40px 1fr auto;gap:14px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
@@ -1537,7 +1537,7 @@ function signals(){
     {name:L("4. Low-gu wuu haystaa","4. The low holds"),rule:L(`Qiimuhu kama hooseeyo ${usd(S.low)} (${dstr(S.lowT)})`,`Price stays above ${usd(S.low)} (${dstr(S.lowT)})`),when:usd(S.low),
       s:S.lowT<=H?"wait":(lowAge>=2?"ok":"near"),note:L(`${Math.floor(lowAge)} maalmood ka hor`,`${Math.floor(lowAge)} days ago`)},
     {name:L("5. Xaqiijin","5. Confirmation"),rule:L(`Weekly close > Low × ${CONF.toFixed(2)} = ${usd(tgt)}`,`Weekly close > Low × ${CONF.toFixed(2)} = ${usd(tgt)}`),when:conf?"✔":L("Sugid","Waiting"),
-      s:conf?"ok":(prog>=0.5?"near":"wait"),note:L(`weekly close ${usd(wc.c)} · ${Math.round(prog*100)}% jidka`,`weekly close ${usd(wc.c)} · ${Math.round(prog*100)}% of the way`),prog:conf?null:prog,left:conf?"":S.price>=tgt?L("qiimuhu wuu ka sarreeyaa · waxaa la sugayaa xiritaanka Axadda","price is above · waiting for the Sunday close"):L(`${usd(Math.max(0,tgt-S.price))} ka dhiman`,`${usd(Math.max(0,tgt-S.price))} to go`)}];
+      s:conf?"ok":(prog>=0.5?"near":"wait"),note:L(`Hadda ${usd(S.price)} · ${Math.round(prog*100)}% jidka (Low → ${usd(tgt)})`,`Now ${usd(S.price)} · ${Math.round(prog*100)}% of the way (low → ${usd(tgt)})`),prog:conf?null:prog,left:conf?"":S.price>=tgt?L("qiimuhu wuu ka sarreeyaa · waxaa la sugayaa xiritaanka Axadda","price is above · waiting for the Sunday close"):L(`${usd(Math.max(0,tgt-S.price))} ka dhiman`,`${usd(Math.max(0,tgt-S.price))} to go`)}];
   return{sig,score:sig.filter(x=>x.s==="ok").length,h,days,fl,tgt,conf,prog,wc};}
 function historyRow(){const b=curBlock(),n=Math.floor(b/HALVING_BLOCKS),h=(b-n*HALVING_BLOCKS)/HALVING_BLOCKS*24,F=forecast(),sg=signals();
   return{date:iso(nowMs()),updated_utc:isoT(nowMs()),block:b,price:Math.round(S.price),clock:hm(h),phase:phaseOf(h,true)[0],signal:sg.score+"/5",
@@ -2184,12 +2184,12 @@ function renderSignal(){
   // radar: one corner per signal, the further out the more it is met
   {const cx=230,cy=225,R=170,pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/5;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];},f=v=>v.toFixed(1);
    const val=sig.map((x,i)=>x.s==="ok"?1:x.s==="near"?.7:Math.max(.18,x.prog!=null?x.prog:.25));
-   let g=`<svg viewBox="-130 0 720 450" xmlns="http://www.w3.org/2000/svg">`;
+   let g=`<svg viewBox="-40 10 540 430" xmlns="http://www.w3.org/2000/svg">`;
    for(const k of[.25,.5,.75,1])g+=`<polygon points="${[0,1,2,3,4].map(i=>pt(i,R*k).map(f).join(",")).join(" ")}" fill="none" stroke="var(--line)" stroke-width="1.5"/>`;
    for(let i=0;i<5;i++){const[x,y]=pt(i,R);g+=`<line x1="${cx}" y1="${cy}" x2="${f(x)}" y2="${f(y)}" stroke="var(--line)" stroke-width="1.5"/>`;}
    g+=`<polygon points="${val.map((v,i)=>pt(i,R*v).map(f).join(",")).join(" ")}" fill="rgba(34,197,94,.16)" stroke="var(--gr)" stroke-width="3" stroke-linejoin="round"/>`;
-   val.forEach((v,i)=>{const[x,y]=pt(i,R*v);g+=`<circle cx="${f(x)}" cy="${f(y)}" r="9" fill="${col[sig[i].s]}" stroke="var(--card)" stroke-width="3"/>`;});
-   sig.forEach((x,i)=>{const[lx,ly]=pt(i,R+30),nm=x.name.replace(/^\d\.\s*/,"");g+=`<text x="${f(lx)}" y="${f(ly+5)}" text-anchor="${lx<cx-20?"end":lx>cx+20?"start":"middle"}" font-size="19" font-weight="700" fill="var(--tx)">${i+1} · ${nm}</text>`;});
+   val.forEach((v,i)=>{const[x,y]=pt(i,R*v);g+=`<circle cx="${f(x)}" cy="${f(y)}" r="11" fill="${col[sig[i].s]}" stroke="var(--card)" stroke-width="3"/>`;});
+   const SN=LANG==="en"?["Clock","Timing","Floor","Low holds","Confirm"]:["Saacadda","Waqtiga","Sagxadda","Low-ga","Xaqiijin"];sig.forEach((x,i)=>{const[lx,ly]=pt(i,R+30),nm=SN[i];const side=i===1||i===4,[sx,sy]=side?pt(i,R):[lx,ly];g+=`<text x="${f(side?sx:lx)}" y="${f(side?sy-24:ly+8)}" text-anchor="middle" font-size="24" font-weight="700" fill="var(--tx)">${i+1} · ${nm}</text>`;});
    $("gauge").innerHTML=g+`</svg>`;$("sgScore").innerHTML=`${score}<small>/5</small>`;}
   const stTxt=score===5?[L("Bottom la xaqiijiyay","Bottom confirmed"),"var(--gr)"]:score===4?[L("Aagga BOTTOM – xaqiijin la sugayo","Bottom zone – awaiting confirmation"),"var(--gr)"]:score>=2?[L("Bottom-ku wuu soo dhowaanayaa","Bottom approaching"),"var(--or)"]:[L("Calaamado bottom ma jiraan","No bottom signals"),"var(--mu)"];
   $("sgState").textContent=stTxt[0];$("sgState").style.color=stTxt[1];
