@@ -565,11 +565,6 @@ footer .fx img{width:52px;height:52px}
     <p class="cfoot" data-t="c_src">Xogta: median Coinbase · Kraken · Bitstamp (2014 →) · taariikhda hore: Bitstamp / Coin Metrics · Booska Cycle Clock</p>
   </div>
   <div class="card" style="margin-top:16px">
-    <div class="ch"><div><p class="ct" data-t="t_ov">Wareegyada oo isku chart ah</p><p class="cs" data-t="t_ov_s">Halving = 1x · daaqadaha TOP (526–548) iyo BOTTOM (889–945 maalmood)</p></div></div>
-    <div class="chart md" id="chOv"></div>
-    <div class="legend" id="ovLeg"></div>
-  </div>
-  <div class="card" style="margin-top:16px">
     <div class="ch"><div><p class="ct" data-t="t_hist">Taariikhda wareegyada</p><p class="cs" data-t="t_hist_s">Top iyo bottom kasta – taariikh, qiime, maalmo halving kaddib, saacad</p></div></div>
     <div class="tscroll"><table class="tbl" id="histTbl"></table></div>
     <p class="cs" style="margin-top:10px" data-t="hist_note">Qiimayaasha top/bottom waa kuwa maalinta ugu sarreeya/hooseeya (intraday). Charts-ka waxay isticmaalaan xiritaanka.</p>
@@ -2328,7 +2323,7 @@ function mkDD(){if(charts.dd)return;const c=LW.createChart($("chDD"),{...baseOpt
   for(const b of bots){const top=tops.filter(e=>evT(e)<evT(b)).pop();if(!top)continue;const wt=toT(monday(evT(b)));
     if(data.some(p=>p.time===wt))mk.push({time:wt,position:"belowBar",color:cssv("--tx"),shape:"arrowUp",text:((b.p/top.p-1)*100).toFixed(0)+"%"});}
   s.setMarkers(mk);c.timeScale().fitContent();charts.dd={c};addZoom(c,$("chDD"));}
-function mkOv(){if(charts.ov)return;const el=$("chOv"),B=946684800;
+function mkOv(){if(charts.ov||!$("chOv"))return;const el=$("chOv"),B=946684800;
   const c=LW.createChart(el,{...baseOpts(),rightPriceScale:{mode:1,borderColor:cssv("--line")},localization:{priceFormatter:p=>p.toFixed(p<10?2:1)+"x",timeFormatter:tt=>L("Maalin ","Day ")+Math.round((tt-B)/86400)},
     timeScale:{borderColor:cssv("--line"),minBarSpacing:0.01,tickMarkFormatter:tt=>{const m=Math.round((tt-B)/86400/30.44);return L(m+" bil",m+" mo");}}});
   const cols={1:"#64748b",2:"#F59E0B",3:"#A78BFA",4:cssv("--or")},leg=[];
