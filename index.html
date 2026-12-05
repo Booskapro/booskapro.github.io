@@ -1613,12 +1613,12 @@ function spiralSVG(o){o=o||{};const clean=!!o.clean;
   const tN=(n-1)+hNow/24;
   s+=`<polyline points="${pts(n-1,tN,160)}" fill="none" stroke="${OR}" stroke-width="5" filter="url(#sg)"/>`;
   // halvings ◆ at 00
-  const dia=(x,y,fill,lab,op=1)=>`<path d="M${f(x)} ${f(y-8)} l8 8 -8 8 -8 -8Z" fill="${fill?OR:BG}" stroke="${OR}" stroke-width="2" opacity="${op}"/><text x="${f(x+13)}" y="${f(y-6)}" font-size="${fs}" font-weight="700" fill="${OR}" opacity="${op}">${lab}</text>`;
+  const dia=(x,y,fill,lab,op=1)=>`<path d="M${f(x)} ${f(y-8)} l8 8 -8 8 -8 -8Z" fill="${fill?OR:BG}" stroke="${OR}" stroke-width="2" opacity="${op}"/><text data-ax="${f(x)}" data-ay="${f(y)}" x="${f(x+13)}" y="${f(y-6)}" font-size="${fs}" font-weight="700" fill="${OR}" opacity="${op}">${lab}</text>`;
   for(let k=1;k<=n;k++){const[x,y]=SP(k-1);s+=dia(x,y,true,`${2012+4*(k-1)}`,k===n?1:.8);}
   {const[x,y]=SP(n);s+=dia(x,y,false,`~${new Date(halvingMs(n+1)).getUTCFullYear()}`,.85);}
   // events per cycle
   const lab=(x,y,hh,txt,col,sign,cur,op=1)=>{const a=hh/24*2*Math.PI,dx=Math.cos(a)*sign,dy=Math.sin(a)*sign;
-    return`<text x="${f(x+dx*17)}" y="${f(y+dy*17+5)}" text-anchor="${dx>0?"start":"end"}" font-size="${cur?fs+2:fs}" font-weight="${cur?800:700}" fill="${col}" opacity="${op}" stroke="${BG}" stroke-width="3.5" paint-order="stroke">${txt}</text>`;};
+    return`<text data-ax="${f(x)}" data-ay="${f(y)}" x="${f(x+dx*17)}" y="${f(y+dy*17+5)}" text-anchor="${dx>0?"start":"end"}" font-size="${cur?fs+2:fs}" font-weight="${cur?800:700}" fill="${col}" opacity="${op}" stroke="${BG}" stroke-width="3.5" paint-order="stroke">${txt}</text>`;};
   let late="";
   for(let cn=1;cn<=n;cn++){const E=cycleEvents(cn),cur=cn===n;
     if(E.top){const t=T(cn,evT(E.top)),[x,y]=SP(t),hh=(t%1)*24;
@@ -1642,7 +1642,7 @@ function spiralSVG(o){o=o||{};const clean=!!o.clean;
   {const[x,y]=SP(tN),ux=(x-C)/Math.hypot(x-C,y-C)||0,uy=(y-C)/Math.hypot(x-C,y-C)||1,tx=x+ux*74,ty=y+uy*56;
    s+=`<g transform="translate(${f(x)} ${f(y)})">${clean?"":`<circle class="rip" r="14" fill="none" stroke="${OR}" stroke-width="3"/><circle class="rip r2" r="14" fill="none" stroke="${OR}" stroke-width="3"/><circle class="rip r3" r="14" fill="none" stroke="${OR}" stroke-width="2"/>`}
      <circle r="26" fill="${OR}" opacity=".28" filter="url(#sg)" class="beat"/><g class="beat"><circle r="11.5" fill="#fff"/><circle r="7.5" fill="${OR}"/></g></g>`;
-   s+=`<g transform="translate(${f(tx)} ${f(ty)})"><rect x="-66" y="-17" width="132" height="34" rx="17" fill="${BG}" stroke="${OR}" stroke-width="2.5"/><circle cx="-46" cy="0" r="5" fill="#ef4444" class="blink"/><text x="8" y="6" text-anchor="middle" font-size="15.5" font-weight="800" fill="${OR}" letter-spacing="1.5">${L("MAANTA","TODAY")}</text></g>`;}
+   s+=`<g class="zs" data-ax="${f(x)}" data-ay="${f(y)}" data-tx="${f(tx)}" data-ty="${f(ty)}" transform="translate(${f(tx)} ${f(ty)})"><rect x="-66" y="-17" width="132" height="34" rx="17" fill="${BG}" stroke="${OR}" stroke-width="2.5"/><circle cx="-46" cy="0" r="5" fill="#ef4444" class="blink"/><text x="8" y="6" text-anchor="middle" font-size="15.5" font-weight="800" fill="${OR}" letter-spacing="1.5">${L("MAANTA","TODAY")}</text></g>`;}
   // centre
   s+=`<circle cx="${C}" cy="${C}" r="96" fill="var(--clock-face)" stroke="${OR}" stroke-width="3"/><circle cx="${C}" cy="${C}" r="96" fill="none" stroke="${OR}" stroke-width="3" opacity=".55" filter="url(#sg)"/>`;
   s+=`<text x="${C}" y="${C-28}" text-anchor="middle" font-size="14" fill="var(--mu)">${t("k_clock")}</text><text x="${C}" y="${C+16}" text-anchor="middle" font-size="50" font-weight="800" fill="${OR}">${hm(hNow)}</text><text x="${C}" y="${C+46}" text-anchor="middle" font-size="15" fill="var(--mu)">Block ${nf(b)}</text>`;
@@ -1926,7 +1926,13 @@ function clkZoomInit(){const box=$("clkZoom"),el=$("clockBig");if(!box||!el)retu
   const W=()=>box.clientWidth,H=()=>box.clientHeight;
   const apply=(anim)=>{CZ.s=Math.min(6,Math.max(1,CZ.s));const mx=W()*(CZ.s-1),my=H()*(CZ.s-1);CZ.x=Math.min(0,Math.max(-mx,CZ.x));CZ.y=Math.min(0,Math.max(-my,CZ.y));
     const sv=el.querySelector("svg");if(sv){if(!sv._vb){const v=(sv.getAttribute("viewBox")||`0 0 ${W()} ${H()}`).split(/[\s,]+/).map(Number);sv._vb=v;}const[vx,vy,vw,vh]=sv._vb;
-      sv.setAttribute("viewBox",`${vx+(-CZ.x/CZ.s)*vw/W()} ${vy+(-CZ.y/CZ.s)*vh/H()} ${vw/CZ.s} ${vh/CZ.s}`);} /* vector zoom: redrawn sharp at every level */
+      sv.setAttribute("viewBox",`${vx+(-CZ.x/CZ.s)*vw/W()} ${vy+(-CZ.y/CZ.s)*vh/H()} ${vw/CZ.s} ${vh/CZ.s}`);
+      /* labels and dots grow only a little when zooming in, so they separate instead of piling on top of each other */
+      const k=Math.pow(CZ.s,-0.8),num=(e,n)=>{const v=e.getAttribute(n);return v==null||v===""||isNaN(+v)?null:+v;};
+      sv.querySelectorAll("text").forEach(t=>{if(t.closest(".zs"))return;if(t._fs===undefined){t._fs=num(t,"font-size");t._sw=num(t,"stroke-width");t._x=num(t,"x");t._y=num(t,"y");}if(t._fs)t.setAttribute("font-size",t._fs*k);if(t._sw)t.setAttribute("stroke-width",t._sw*k);
+        const ax=num(t,"data-ax"),ay=num(t,"data-ay");if(ax!=null&&t._x!=null){t.setAttribute("x",ax+(t._x-ax)*k);t.setAttribute("y",ay+(t._y-ay)*k);}});
+      sv.querySelectorAll(".zs").forEach(g=>{const ax=+g.dataset.ax,ay=+g.dataset.ay,tx=+g.dataset.tx,ty=+g.dataset.ty;g.setAttribute("transform",`translate(${ax+(tx-ax)*k} ${ay+(ty-ay)*k}) scale(${k})`);});
+      sv.querySelectorAll("circle").forEach(c=>{if(c.closest(".zs"))return;if(c._r===undefined){c._r=num(c,"r");c._sw=num(c,"stroke-width");}if(c._r!=null&&c._r<=30){c.setAttribute("r",c._r*k);if(c._sw)c.setAttribute("stroke-width",c._sw*k);}});} /* vector zoom: redrawn sharp at every level */
     box.classList.toggle("zoomed",CZ.s>1.01);};
   const zoomAt=(f,px,py,anim)=>{const ns=Math.min(6,Math.max(1,CZ.s*f)),k=ns/CZ.s;CZ.x=px-(px-CZ.x)*k;CZ.y=py-(py-CZ.y)*k;CZ.s=ns;apply(anim);};
   apply(false);if(box._zi)return;box._zi=1;
