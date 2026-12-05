@@ -32,7 +32,17 @@ async function get(u, text) {
 const timeLeft = () => Date.now() - t0 < BUDGET_MS && calls < MAX_CALLS;
 
 const st = (() => { try { return JSON.parse(fs.readFileSync(FILE, "utf8")); } catch { return { v: 1, items: [] }; } })();
-const statusPx = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, "status.json"), "utf8")).price || null; } catch { return null; } })();
+let statusPx = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, "status.json"), "utf8")).price || null; } catch { return null; } })();
+// live price for the USD value in alerts (median of Coinbase, Kraken, Bitstamp; falls back to the archive price)
+try {
+  const q = async (u, f) => { try { const r = await fetch(u, { headers: { "User-Agent": "booska-cycle-clock" } }); return r.ok ? f(await r.json()) : null; } catch { return null; } };
+  const v = (await Promise.all([
+    q("https://api.coinbase.com/v2/prices/BTC-USD/spot", (j) => +j.data.amount),
+    q("https://api.kraken.com/0/public/Ticker?pair=XBTUSD", (j) => +Object.values(j.result)[0].c[0]),
+    q("https://www.bitstamp.net/api/v2/ticker/btcusd/", (j) => +j.last),
+  ])).filter((x) => x > 1000).sort((a, b) => a - b);
+  if (v.length) statusPx = Math.round(v[Math.floor(v.length / 2)]);
+} catch {}
 
 try {
   const tip = +(await get("/blocks/tip/height", true));
