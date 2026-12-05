@@ -16,6 +16,8 @@ const MAX_CALLS = 600;
 const KEEP_DAYS = 120;
 
 const t0 = Date.now();
+const NEW = [];          // indexes of coins found in this run (for Telegram)
+const WMOVES = [];       // big-wallet moves found in this run
 let calls = 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(u, text) {
@@ -59,7 +61,7 @@ try {
         if (!s || !s.block_time) continue;
         const age = (c.time - s.block_time * 1000) / YEAR;
         if (age < MIN_AGE) continue;
-        st.items.push({ t: c.time, h: c.h, txid: tx.txid, from: vin.txid, fromH: s.block_height, fromT: s.block_time * 1000,
+        NEW.push(st.items.length); st.items.push({ t: c.time, h: c.h, txid: tx.txid, from: vin.txid, fromH: s.block_height, fromT: s.block_time * 1000,
           btc: p.value / 1e8, age: Math.round(age * 10) / 10, type: p.scriptpubkey_type, px: statusPx });
       }
     }
@@ -80,7 +82,7 @@ try {
       if (o.outs != null && outs > o.outs) { // it sent coins: a movement
         const tx = (await get(`/address/${addr}/txs`)).find((t) => (t.vin || []).some((v) => v.prevout && v.prevout.scriptpubkey_address === addr));
         W.moves.unshift({ addr, label: o.label, t: tx && tx.status && tx.status.block_time ? tx.status.block_time * 1000 : Date.now(), btc: Math.round((o.bal - bal) * 1e4) / 1e4, asleepY: o.lastAct ? Math.round((Date.now() - o.lastAct) / YEAR * 10) / 10 : null, txid: tx ? tx.txid : null, h: tx && tx.status ? tx.status.block_height : null });
-        o.lastOut = W.moves[0].t; o.scan = null;
+        WMOVES.push(W.moves[0]); o.lastOut = W.moves[0].t; o.scan = null;
       }
       o.bal = bal; o.outs = outs; o.ins = cs.funded_txo_count; o.chk = Date.now();
       // once: walk the history (newest -> oldest) for the first-in time and the last-out time
@@ -133,6 +135,36 @@ try {
   st.ok = true; st.err = null;
 } catch (e) {
   st.ok = false; st.err = String(e.message || e).slice(0, 200);
+}
+// ---- Telegram alert (only if the secrets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set)
+{
+  const TOK = process.env.TELEGRAM_BOT_TOKEN, CHAT = process.env.TELEGRAM_CHAT_ID;
+  const fresh = NEW.map((i) => st.items[i]).filter((i) => i && Date.now() - i.t < 6 * 3600e3);
+  if (TOK && CHAT && (fresh.length || WMOVES.length)) {
+    const M = ["Jan","Feb","Mar","Abr","May","Jun","Lul","Ogo","Seb","Okt","Nof","Dis"];
+    const d = (t) => { const x = new Date(t); return `${x.getUTCDate()} ${M[x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
+    const usd = (v) => v >= 1e9 ? "$" + (v / 1e9).toFixed(2) + "B" : v >= 1e6 ? "$" + (v / 1e6).toFixed(2) + "M" : "$" + Math.round(v).toLocaleString("en-US");
+    const nf = (v) => v.toLocaleString("en-US");
+    const msgs = [];
+    for (const i of fresh.slice(0, 25)) msgs.push(
+      `💤 <b>Wallet seexday ayaa soo toosay!</b>\n` +
+      `${+i.btc.toFixed(4)} #BTC${i.px ? ` (≈ ${usd(i.btc * i.px)})` : ""} oo seexday <b>${i.age.toFixed(1)} sano</b> ayaa hadda la dhaqaajiyay.\n` +
+      `⛏ La qoday: ${d(i.fromT)}${i.fromH ? ` · block #${nf(i.fromH)}` : ""}\n` +
+      `🔗 <a href="https://mempool.space/tx/${i.txid}">Eeg on-chain</a> · <a href="https://booskapro.github.io/#wallets">Booska Cycle Clock</a>`);
+    for (const m of WMOVES) msgs.push(
+      `🐋 <b>Wallet weyn ayaa la dhaqaajiyay!</b>\n` +
+      `${nf(m.btc)} #BTC${statusPx ? ` (≈ ${usd(m.btc * statusPx)})` : ""}${m.asleepY ? ` kadib <b>${m.asleepY} sano</b>` : ""}${m.label ? ` · ${m.label}` : ""}\n` +
+      `👛 ${m.addr.slice(0, 8)}…${m.addr.slice(-6)}\n` +
+      `🔗 ${m.txid ? `<a href="https://mempool.space/tx/${m.txid}">Eeg on-chain</a>` : `<a href="https://mempool.space/address/${m.addr}">Eeg on-chain</a>`} · <a href="https://booskapro.github.io/#wallets">Booska Cycle Clock</a>`);
+    let sent = 0;
+    for (const text of msgs) {
+      const r = await fetch(`https://api.telegram.org/bot${TOK}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chat_id: CHAT, text, parse_mode: "HTML", disable_web_page_preview: true }) }).catch(() => null);
+      if (r && r.ok) sent++; else console.log("telegram: failed", r ? r.status : "network");
+      await sleep(1100);
+    }
+    console.log(`telegram: sent ${sent}/${msgs.length}`);
+  } else if (!TOK || !CHAT) console.log("telegram: off (no secrets)");
 }
 const cut = Date.now() - KEEP_DAYS * 864e5;
 const seen = new Set();
