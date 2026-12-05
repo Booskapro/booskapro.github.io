@@ -66,6 +66,43 @@ try {
     if (txs.length < 25 || c.start + 25 >= c.n) { st.last = c.h; st.cur = null; }
     else c.start += 25;
   }
+  // ---- big dormant addresses (watchlist in tools/whales.txt), verified on mempool.space
+  {
+    const WF = path.join(ROOT, "whales.json");
+    const W = (() => { try { return JSON.parse(fs.readFileSync(WF, "utf8")); } catch { return { v: 1, i: 0, a: {}, moves: [] }; } })();
+    const list = fs.readFileSync(path.join(ROOT, "tools", "whales.txt"), "utf8").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).map((l) => l.split(/\s+/));
+    const tEnd = Date.now() + 40e3; let n = 0;
+    while (Date.now() < tEnd && timeLeft() && n < list.length) {
+      const [addr, label] = list[W.i % list.length]; W.i = (W.i + 1) % list.length; n++;
+      const o = W.a[addr] || (W.a[addr] = { label: label || null });
+      const a = await get("/address/" + addr); const cs = a.chain_stats || {};
+      const bal = (cs.funded_txo_sum - cs.spent_txo_sum) / 1e8, outs = cs.spent_txo_count;
+      if (o.outs != null && outs > o.outs) { // it sent coins: a movement
+        const tx = (await get(`/address/${addr}/txs`)).find((t) => (t.vin || []).some((v) => v.prevout && v.prevout.scriptpubkey_address === addr));
+        W.moves.unshift({ addr, label: o.label, t: tx && tx.status && tx.status.block_time ? tx.status.block_time * 1000 : Date.now(), btc: Math.round((o.bal - bal) * 1e4) / 1e4, asleepY: o.lastAct ? Math.round((Date.now() - o.lastAct) / YEAR * 10) / 10 : null, txid: tx ? tx.txid : null, h: tx && tx.status ? tx.status.block_height : null });
+        o.lastOut = W.moves[0].t; o.scan = null;
+      }
+      o.bal = bal; o.outs = outs; o.ins = cs.funded_txo_count; o.chk = Date.now();
+      // once: walk the history (newest -> oldest) for the first-in time and the last-out time
+      if (!o.done && timeLeft()) {
+        let after = o.scan || "", pages = 0;
+        while (pages < 8 && timeLeft()) {
+          const txs = await get(`/address/${addr}/txs/chain${after ? "/" + after : ""}`); pages++;
+          for (const t of txs) {
+            const bt = t.status && t.status.block_time ? t.status.block_time * 1000 : null; if (!bt) continue;
+            if (o.lastOut == null && (t.vin || []).some((v) => v.prevout && v.prevout.scriptpubkey_address === addr)) o.lastOut = bt;
+            o.firstIn = Math.min(o.firstIn || bt, bt);
+          }
+          if (txs.length < 25) { o.done = true; o.scan = null; break; }
+          after = o.scan = txs[txs.length - 1].txid;
+        }
+      }
+      o.lastAct = o.lastOut || o.firstIn || null;
+    }
+    W.moves = W.moves.slice(0, 200); W.updated = new Date().toISOString(); W.n = list.length;
+    fs.writeFileSync(WF, JSON.stringify(W));
+    console.log(`whales: ${Object.keys(W.a).length}/${list.length} known · ${Object.values(W.a).filter((x) => x.done).length} with full history · moves ${W.moves.length}`);
+  }
   // ---- history: every 2009–2010 block reward (blocks 1–100,000), when (if ever) it moved and after how long.
   // Done a little each run with the budget left over; resumes where it stopped.
   const H = (() => { try { return JSON.parse(fs.readFileSync(HFILE, "utf8")); } catch { return { v: 1, next: 1, end: 100000, unspent: 0, unspentBtc: 0, checked: 0, moved: [] }; } })();
