@@ -7,11 +7,12 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const FILE = path.join(ROOT, "dormant.json");
+const HFILE = path.join(ROOT, "dormant_hist.json");
 const API = "https://mempool.space/api";
 const YEAR = 365.25 * 864e5;
 const MIN_AGE = 10;            // years
-const BUDGET_MS = 100e3;       // stop after ~100 s, continue next run
-const MAX_CALLS = 450;
+const BUDGET_MS = 120e3;       // stop after ~100 s, continue next run
+const MAX_CALLS = 600;
 const KEEP_DAYS = 120;
 
 const t0 = Date.now();
@@ -64,6 +65,29 @@ try {
     if (txs.length < 25 || c.start + 25 >= c.n) { st.last = c.h; st.cur = null; }
     else c.start += 25;
   }
+  // ---- history: every 2009–2010 block reward (blocks 1–100,000), when (if ever) it moved and after how long.
+  // Done a little each run with the budget left over; resumes where it stopped.
+  const H = (() => { try { return JSON.parse(fs.readFileSync(HFILE, "utf8")); } catch { return { v: 1, next: 1, end: 100000, unspent: 0, unspentBtc: 0, checked: 0, moved: [] }; } })();
+  while (timeLeft() && H.next <= H.end) {
+    const h = H.next;
+    const hash = await get("/block-height/" + h, true);
+    const txs = await get(`/block/${hash}/txs/0`);
+    const cb = txs && txs[0];
+    if (cb && cb.vout && cb.vout[0]) {
+      const btc = cb.vout[0].value / 1e8, mined = (cb.status && cb.status.block_time || 0) * 1000;
+      const os = await get(`/tx/${cb.txid}/outspends`);
+      const o = os && os[0];
+      if (o && o.spent && o.status && o.status.block_time) {
+        const yrs = (o.status.block_time * 1000 - mined) / YEAR;
+        if (yrs >= 5) H.moved.push([h, btc, mined, o.status.block_time * 1000, Math.round(yrs * 10) / 10, o.txid]);
+      } else if (o && !o.spent) { H.unspent++; H.unspentBtc += btc; }
+      H.checked++;
+    }
+    H.next = h + 1;
+  }
+  H.updated = new Date().toISOString();
+  fs.writeFileSync(HFILE, JSON.stringify(H));
+  console.log(`history: checked ${H.checked}/${H.end} early rewards · moved after >=5y: ${H.moved.length} · still unmoved: ${H.unspent}`);
   st.ok = true; st.err = null;
 } catch (e) {
   st.ok = false; st.err = String(e.message || e).slice(0, 200);
