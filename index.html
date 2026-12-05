@@ -1667,7 +1667,7 @@ function spiralSVG(o){o=o||{};const clean=!!o.clean;
   for(let cn=1;cn<=n;cn++){const E=cycleEvents(cn),cur=cn===n;
     if(E.top){const t=T(cn,evT(E.top)),[x,y]=SP(t),hh=(t%1)*24;
       s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${cur?11:7}" fill="${RD}" stroke="${cur?"#fff":BG}" stroke-width="${cur?3:2}"><title>Top · ${dstr(evT(E.top))} · ${usd(E.top.p)} · ${hm(hh)}</title></circle>`;
-      late+=lab(x,y,hh,`${new Date(evT(E.top)).getUTCFullYear()}${cur&&!clean?" · "+usd(E.top.p):""}`,RD,1,cur,cur?1:.85);}
+      late+=lab(x,y,hh,`${new Date(evT(E.top)).getUTCFullYear()}`,RD,1,cur,cur?1:.85);}
     for(const e of E.broken){const t=T(cn,evT(e)),[x,y]=SP(t),hh=(t%1)*24;
       s+=`<g opacity=".8"><circle cx="${f(x)}" cy="${f(y)}" r="9" fill="${BG}" stroke="var(--mu)" stroke-width="2.5"/><path d="M${f(x-5)} ${f(y-5)}L${f(x+5)} ${f(y+5)}M${f(x+5)} ${f(y-5)}L${f(x-5)} ${f(y+5)}" stroke="${RD}" stroke-width="2.5"/><title>✕ ${t_("es_broken")} · ${dstr(evT(e))} · ${usd(e.p)}</title></g>`;
       late+=lab(x,y,hh,`✕ ${usd(e.p)}`,"var(--mu)",-1,false,.9);}
@@ -1675,7 +1675,7 @@ function spiralSVG(o){o=o||{};const clean=!!o.clean;
       const yr=new Date(evT(E.bot)).getUTCFullYear(),mk=st==="suspected"?"◐":(stage===1?"◑":"✔");
       if(st==="suspected"){s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${cur?11:8}" fill="${BG}" stroke="${GR}" stroke-width="4"><title>◐ ${t_("es_suspected")} · ${dstr(evT(E.bot))} · ${usd(E.bot.p)}</title></circle>`;}
       else s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${cur?11:7}" fill="${GR}" stroke="${cur?"#fff":BG}" stroke-width="${cur?3:2}"><title>${mk} ${dstr(evT(E.bot))} · ${usd(E.bot.p)} · ${hm(hh)}</title></circle>`+(cur&&stage===2?`<circle cx="${f(x)}" cy="${f(y)}" r="17" fill="none" stroke="${GR}" stroke-width="2.5"/>`:"");
-      late+=lab(x,y,hh,`${cur&&st!=="confirmed"||cur&&stage===1?mk+" ":""}${yr}${cur&&!clean?" · "+usd(E.bot.p):""}`,GR,-1,cur,cur?1:.85);}}
+      late+=lab(x,y,hh,`${cur&&st!=="confirmed"||cur&&stage===1?mk+" ":""}${yr}`,GR,-1,cur,cur?1:.85);}}
   // forecast next turn ◌
   {const F=forecast();for(const[ms,hh,col]of[[F.top,mean(M.topWin),RD],[F.bot,mean(M.botWin),GR]]){const[x,y]=SP(n+hh/24);
     s+=`<circle cx="${f(x)}" cy="${f(y)}" r="8" fill="${BG}" stroke="${col}" stroke-width="2.5" stroke-dasharray="3 2.5" opacity=".9"><title>~${dstr(ms)} · ~${hm(hh)}</title></circle>`;
