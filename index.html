@@ -1879,9 +1879,9 @@ const SNAPT={
   black:{bg:"#000000",axis:"#e5e7eb",grid:"rgba(255,255,255,0.22)",gstyle:2,vgrid:1,wm:"rgba(255,255,255,0.05)",title:"#ffffff",sub:"#e5e7eb",foot:"#d1d5db",rule:"#ffffff",ruleW:6,full:1}};
 async function chartSnap(ch,W,H,T){T=T||SNAPT.dark;const c=ch.c,FS=Math.round(W/80);
   c.applyOptions({autoSize:false,layout:{background:{type:"solid",color:T.bg},textColor:T.axis,fontSize:FS},grid:{vertLines:{visible:!!T.vgrid,color:T.grid,style:T.gstyle||0},horzLines:{color:T.grid,style:T.gstyle||0}},
-    watermark:{visible:true,fontSize:Math.round(W/16),color:T.wm}});
+    watermark:{visible:!(ch.rbOn&&ch.rbOn()),fontSize:Math.round(W/16),color:T.wm}});
   if(ch.rbMask)ch.rbMask.applyOptions({topColor:T.bg,bottomColor:T.bg});
-  const lr=c.timeScale().getVisibleLogicalRange();ch._lr=lr;c.resize(W,H,true);if(lr)c.timeScale().setVisibleLogicalRange({from:lr.from,to:lr.to+(lr.to-lr.from)*0.07}); // same view as on screen + a little room for the last label
+  const rb=!!(ch.rbOn&&ch.rbOn()),lr=c.timeScale().getVisibleLogicalRange();ch._lr=lr;c.resize(W,H,true);if(lr)c.timeScale().setVisibleLogicalRange({from:lr.from,to:lr.to+(lr.to-lr.from)*0.07}); // bands run ~2.5 years past today, so the extra room stays coloured // same view as on screen + a little room for the last label
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,80))));
   const cv=c.takeScreenshot(),x=cv.getContext("2d"),k=cv.width/W,ts=c.timeScale(),pw=W-(c.priceScale("right").width()||0);
   x.save();x.scale(k,k);
@@ -2308,7 +2308,7 @@ function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{..
   const F=forecast();
   // RAINBOW: colour bands from the floor up to Trend×2 (built from the same formula), price as one clean line on top
   const RB=[[2.0,"#b91c1c"],[1.5,"#ea580c"],[1.15,"#f59e0b"],[1.0,"#eab308"],[0.8,"#84cc16"],[0.62,"#22c55e"],[M.floorR,"#0ea5e9"]];
-  const tdR=trendSeriesData(Date.UTC(2010,6,12),nowMs()+400*DAY),noAuto=()=>null;
+  const tdR=trendSeriesData(Date.UTC(2010,6,12),nowMs()+900*DAY),noAuto=()=>null;
   const rbS=RB.map(([m,col])=>{const a=c.addAreaSeries({lineColor:"rgba(0,0,0,0)",topColor:col+"cc",bottomColor:col+"cc",lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:noAuto});a.setData(tdR.map(p=>({time:p.time,value:p.value*m})));return a;});
   const rbMask=c.addAreaSeries({lineColor:"rgba(0,0,0,0)",topColor:cssv("--card"),bottomColor:cssv("--card"),lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:noAuto});
   rbMask.setData(tdR.map(p=>({time:p.time,value:p.value*M.floorR*0.85})));
