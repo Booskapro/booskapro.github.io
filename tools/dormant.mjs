@@ -149,10 +149,10 @@ try {
     const usdFull = (v) => Math.round(v).toLocaleString("en-US") + " USD";
     for (const i of fresh.slice(0, 25)) msgs.push(
       `💤 A dormant address containing ${+i.btc.toFixed(4)} #BTC${i.px ? ` (${usdFull(i.btc * i.px)})` : ""} has just been activated after ${i.age.toFixed(1)} years!\n` +
-      `<a href="https://mempool.space/tx/${i.txid}">Details</a>`);
+      `<a href="https://booskapro.github.io/?tx=${i.txid}#wallets">Details</a>`);
     for (const m of WMOVES) msgs.push(
       `🐋 A dormant whale${m.label ? ` (${m.label})` : ""} has just moved ${nf(m.btc)} #BTC${statusPx ? ` (${usdFull(m.btc * statusPx)})` : ""}${m.asleepY ? ` after ${m.asleepY} years` : ""}!\n` +
-      `<a href="${m.txid ? "https://mempool.space/tx/" + m.txid : "https://mempool.space/address/" + m.addr}">Details</a>`);
+      `<a href="https://booskapro.github.io/?${m.txid ? "tx=" + m.txid : "addr=" + m.addr}#wallets">Details</a>`);
     let sent = 0;
     for (const text of msgs) {
       const r = await fetch(`https://api.telegram.org/bot${TOK}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" },
