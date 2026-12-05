@@ -521,6 +521,8 @@ footer .fx img{width:52px;height:52px}
 @media(max-width:820px){.sgx{grid-template-columns:1fr}.sgr{max-width:420px;margin:0 auto}.sgk{grid-template-columns:1fr 1fr}.sgk b{font-size:21px}.sgi{padding:10px 12px;grid-template-columns:34px 1fr auto;gap:10px}.sgi i{width:32px;height:32px}.sgi strong{font-size:17px}}
 
 .bt-d{display:block;font-size:12.5px;font-weight:600;color:var(--or);margin:1px 0 2px}
+
+#chWeekly{position:relative}.lblcv{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
 </style>
 </head>
 <body>
@@ -1879,7 +1881,7 @@ const SNAPT={
   dark:{bg:"#0b0f17",axis:"#9aa4b2",grid:"rgba(255,255,255,0.06)",wm:"rgba(255,255,255,0.05)",title:"#ffffff",sub:"#9aa4b2",foot:"#7d8796",rule:"#F7931A",ruleW:5},
   light:{bg:"#ffffff",axis:"#5b6472",grid:"rgba(15,23,42,0.08)",wm:"rgba(15,23,42,0.05)",title:"#0f172a",sub:"#64748b",foot:"#64748b",rule:null},
   black:{bg:"#000000",axis:"#e5e7eb",grid:"rgba(255,255,255,0.22)",gstyle:2,vgrid:1,wm:"rgba(255,255,255,0.05)",title:"#ffffff",sub:"#e5e7eb",foot:"#d1d5db",rule:"#ffffff",ruleW:6,full:1}};
-async function chartSnap(ch,W,H,T){T=T||SNAPT.dark;const c=ch.c,FS=Math.round(W/80);
+async function chartSnap(ch,W,H,T){T=T||SNAPT.dark;const c=ch.c,FS=Math.round(W/80);ch._snap=1;if(ch.lblCv)ch.lblCv.getContext("2d").clearRect(0,0,9e4,9e4);
   c.applyOptions({autoSize:false,layout:{background:{type:"solid",color:T.bg},textColor:T.axis,fontSize:FS},grid:{vertLines:{visible:!!T.vgrid,color:T.grid,style:T.gstyle||0},horzLines:{color:T.grid,style:T.gstyle||0}},
     watermark:{visible:!(ch.rbOn&&ch.rbOn()),fontSize:Math.round(W/16),color:T.wm}});
   if(ch.rbMask)ch.rbMask.applyOptions({topColor:T.bg,bottomColor:T.bg});
@@ -1910,19 +1912,19 @@ function snapLabels(x,ch,SL,T,FS,pw,H){const ts=ch.c.timeScale(),s=ch.mkS,F=cssv
     const ev=(M.ev||[]).map(c=>top?c.top:c.bot).find(e=>e&&Math.abs(e.p-num)<1),col=top?RD:GR,kind=top?"TOP":"LOW",date=dstr(ev?evT(ev):m.time*1000).replace(/^\d+ /,""); // real event day, not the week start
     x.fillStyle=col;x.strokeStyle=BG;x.lineWidth=FS*.18;x.beginPath();x.arc(px,py,FS*.32,0,7);x.fill();x.stroke();
     if(SNAPLBL==="pill"){x.font=`800 ${FS*1.05}px ${F}`;const t1=kind+"  ",t2=val+(prov?"*":"");const w=x.measureText(t1).width+x.measureText(t2).width+FS*1.2,h=FS*1.9;
-      let bx=Math.min(Math.max(px-w/2,6),pw-w-8),by=top?py-h-FS*.9:py+FS*.9;let b={x:bx,y:by,w,h};let g=0;while(hit(b)&&g++<6){b.y+=top?-h*.9:h*.9;}b.y=Math.max(4,Math.min(b.y,H-FS*3-b.h));boxes.push(b);
+      let bx=Math.min(Math.max(px-w/2,6),pw-w-8),by=top?py-h-FS*.9:py+FS*.9;let b={x:bx,y:by,w,h};let g=0;while(hit(b)&&g++<6){b.y+=top?-h*.9:h*.9;}b.y=Math.max(T.minY||4,Math.min(b.y,H-FS*3-b.h));boxes.push(b);
       x.strokeStyle=col;x.lineWidth=1.5;x.beginPath();x.moveTo(px,py);x.lineTo(px,top?b.y+b.h:b.y);x.stroke();
       x.fillStyle=BG;x.strokeStyle=col;x.lineWidth=2;x.beginPath();x.roundRect(b.x,b.y,w,h,h/2);x.fill();x.stroke();
       x.textBaseline="middle";x.textAlign="left";x.fillStyle=col;x.fillText(t1,b.x+FS*.6,b.y+h/2+1);x.fillStyle=TX;x.fillText(t2,b.x+FS*.6+x.measureText(t1).width,b.y+h/2+1);}
-    else if(SNAPLBL==="callout"){const t1=val+(prov?"*":""),t2=(top?"Top":"Low")+" · "+date+(prov?" · "+L("la tuhunsan","suspected"):"");x.font=`800 ${FS*1.25}px ${F}`;const w1=x.measureText(t1).width;x.font=`600 ${FS*.8}px ${F}`;const w2=x.measureText(t2).width;
-      const w=Math.max(w1,w2),h=FS*2.5,gap=FS*3.2;let b={x:Math.min(Math.max(px-w/2,6),pw-w-8),y:top?py-gap-h:py+gap,w,h};let g=0;while(hit(b)&&g++<6){b.y+=top?-h*.8:h*.8;}b.y=Math.max(4,Math.min(b.y,H-FS*3-b.h));boxes.push(b);
+    else if(SNAPLBL==="callout"){const t1=val+(prov?"*":""),t2=(top?"Top":"Low")+" · "+date+(prov&&!T.small?" · "+L("la tuhunsan","suspected"):"");x.font=`800 ${FS*1.25}px ${F}`;const w1=x.measureText(t1).width;x.font=`600 ${FS*.8}px ${F}`;const w2=x.measureText(t2).width;
+      const w=Math.max(w1,w2),h=FS*2.5,gap=FS*3.2;let b={x:Math.min(Math.max(px-w/2,6),pw-w-8),y:top?py-gap-h:py+gap,w,h};let g=0;while(hit(b)&&g++<6){b.y+=top?-h*.8:h*.8;}b.y=Math.max(T.minY||4,Math.min(b.y,H-FS*3-b.h));boxes.push(b);
       x.strokeStyle=col;x.globalAlpha=.7;x.lineWidth=1.4;x.setLineDash([4,3]);x.beginPath();x.moveTo(px,py);x.lineTo(px,top?b.y+b.h+2:b.y-2);x.stroke();x.setLineDash([]);x.globalAlpha=1;
       x.textAlign="left";x.textBaseline="alphabetic";x.lineJoin="round";x.font=`800 ${FS*1.25}px ${F}`;x.strokeStyle=BG;x.lineWidth=FS*.35;x.strokeText(t1,b.x,b.y+FS*1.15);x.fillStyle=col;x.fillText(t1,b.x,b.y+FS*1.15);
       x.font=`600 ${FS*.8}px ${F}`;x.strokeText(t2,b.x,b.y+FS*2.2);x.fillStyle=MU;x.fillText(t2,b.x,b.y+FS*2.2);}
-    else{const t1=(top?"Top ":"Low ")+val+(prov?"*":"");x.font=`800 ${FS*1.15}px ${F}`;const w=x.measureText(t1).width,h=FS*1.3;let b={x:Math.min(Math.max(px-w/2,6),pw-w-8),y:top?py-FS*2.2:py+FS*.9,w,h};let g=0;while(hit(b)&&g++<6){b.y+=top?-h:h;}b.y=Math.max(4,Math.min(b.y,H-FS*3-b.h));boxes.push(b);
+    else{const t1=(top?"Top ":"Low ")+val+(prov?"*":"");x.font=`800 ${FS*1.15}px ${F}`;const w=x.measureText(t1).width,h=FS*1.3;let b={x:Math.min(Math.max(px-w/2,6),pw-w-8),y:top?py-FS*2.2:py+FS*.9,w,h};let g=0;while(hit(b)&&g++<6){b.y+=top?-h:h;}b.y=Math.max(T.minY||4,Math.min(b.y,H-FS*3-b.h));boxes.push(b);
       x.textAlign="left";x.textBaseline="top";x.lineJoin="round";x.strokeStyle=BG;x.lineWidth=FS*.45;x.strokeText(t1,b.x,b.y);x.fillStyle=col;x.fillText(t1,b.x,b.y);}}}
 /* put a chart back exactly as it was on screen after a snapshot (size, colours of the current theme, zoom) */
-function chartRestore(ch){const c=ch.c;if(ch._sm)try{c.priceScale("right").applyOptions({scaleMargins:ch._sm});}catch(e){}if(ch.mkGet&&ch.mkS)ch.mkS.setMarkers(ch.mkGet());c.applyOptions({localization:{priceFormatter:ch._pf||(v=>usd(v))}});if(ch.rbMask)ch.rbMask.applyOptions({topColor:cssv("--card"),bottomColor:cssv("--card")});c.applyOptions({autoSize:true,layout:{background:{type:"solid",color:"transparent"},textColor:cssv("--mu"),fontSize:12},grid:{vertLines:{visible:false},horzLines:{color:cssv("--line")}},
+function chartRestore(ch){const c=ch.c;ch._snap=0;setTimeout(()=>ch.drawLbl&&ch.drawLbl(),120);if(ch._sm)try{c.priceScale("right").applyOptions({scaleMargins:ch._sm});}catch(e){}c.applyOptions({localization:{priceFormatter:ch._pf||(v=>usd(v))}});if(ch.rbMask)ch.rbMask.applyOptions({topColor:cssv("--card"),bottomColor:cssv("--card")});c.applyOptions({autoSize:true,layout:{background:{type:"solid",color:"transparent"},textColor:cssv("--mu"),fontSize:12},grid:{vertLines:{visible:false},horzLines:{color:cssv("--line")}},
   watermark:{fontSize:30,color:isLight()?"rgba(17,24,39,0.07)":"rgba(255,255,255,0.07)"}});if(ch._lr)setTimeout(()=>c.timeScale().setVisibleLogicalRange(ch._lr),30);}
 /* professional chart image (like Glassnode / Anchorage): 2560×1440, title + subtitle top-left, brand top-right,
    the chart fills the picture, source + date at the bottom */
@@ -2361,7 +2363,7 @@ function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{..
     $("rbLeg").innerHTML=on?RBL.map(([c2,t2])=>`<span><i style="background:${c2}"></i>${t2}</span>`).join(""):"";
     const mk=eventMarkers().filter(m=>!/^H\d/.test(m.text)).map(m=>({...m,color:/^Top/.test(m.text)?"#f87171":(isLight()?"#15803d":"#86efac")}));
     const sub=$("chWeekly").closest(".card").querySelector(".ch .cs");if(sub)sub.textContent=on?L("Midab kasta = heer qiime marka loo eego qaacidada · sagxad → trend × 2","Each colour = a price level from the formula · floor → trend × 2"):t("t_wk_s");
-    curMk=on?mk:[];rbLine.setMarkers(curMk);apply();try{localStorage.setItem("booska_wkt",WKT);}catch(e){}};
+    curMk=on?mk:[];rbLine.setMarkers([]);try{c.priceScale("right").applyOptions({scaleMargins:{top:on?($("chWeekly").clientWidth<560?.26:.14):.06,bottom:.04}});}catch(e){}apply();setTimeout(()=>charts.wk&&charts.wk.drawLbl&&charts.wk.drawLbl(),60);try{localStorage.setItem("booska_wkt",WKT);}catch(e){}};
   $("wkType").onclick=e=>{const w=e.target.closest("button");if(!w)return;WKT=w.dataset.w;setType();};
   const apply=()=>{const o=WKL,on=rbOn();tr.applyOptions({visible:o.tr&&!on});fl.applyOptions({visible:o.fl&&!on});
     for(const[k,p,col,tt,st]of PL){if(o[k]&&!lines[k])lines[k]=cs.createPriceLine({price:p,color:col+"99",lineWidth:1,lineStyle:st,axisLabelVisible:true,axisLabelColor:col,axisLabelTextColor:"#0b1220",title:tt});if(!o[k]&&lines[k]){cs.removePriceLine(lines[k]);delete lines[k];}}
@@ -2379,6 +2381,12 @@ function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{..
   charts._wkLeg=()=>[["#26a69a",L("Qiimaha (toddobaad)","Price (weekly)")],["#94a3b8","Trend"],["#22c55e",L("Sagxad","Floor")],["#f59e0b",L("Xaqiijin","Confirm")]];
   const wkAll=()=>c.timeScale().setVisibleRange({from:toT(S.weekly[0].t),to:toT(nowMs()+180*DAY)}); // "All" = real data (+6 months), not the trend line out to 2031
   c.timeScale().fitContent();charts.wk={c,cs,rbMask,rbOn,mkS:rbLine,mkGet:()=>curMk,legItems:()=>rbOn()?RBL:charts._wkLeg()};addZoom(c,$("chWeekly"),()=>{const b=$("rangeSeg").querySelector("button.on");b?b.click():c.timeScale().fitContent();});
+  {const host=$("chWeekly"),cv=document.createElement("canvas");cv.className="lblcv";host.appendChild(cv);charts.wk.lblCv=cv;
+   const draw=()=>{const ch=charts.wk;if(!ch||ch._snap)return;const r=host.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);cv.style.width=r.width+"px";cv.style.height=r.height+"px";
+     const x=cv.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);if(!rbOn()||!curMk.length)return;
+     const pw=r.width-(c.priceScale("right").width()||0),FS=r.width<560?10.5:r.width<900?12:13.5;
+     x.save();x.beginPath();x.rect(0,0,pw,r.height-26);x.clip();snapLabels(x,ch,curMk,{bg:isLight()?"#ffffff":"#0b0f17",small:r.width<560,minY:46},FS,pw,r.height-6);x.restore();};
+   charts.wk.drawLbl=draw;c.timeScale().subscribeVisibleLogicalRangeChange(()=>requestAnimationFrame(draw));new ResizeObserver(()=>requestAnimationFrame(draw)).observe(host);setTimeout(draw,200);}
   {c.timeScale().setVisibleRange({from:toT(nowMs()-8*365.25*DAY),to:toT(nowMs()+180*DAY)});[...$("rangeSeg").children].forEach(x=>x.classList.toggle("on",x.dataset.r==="8"));} // default view: the last 8 years (clearer than all history)
   $("rangeSeg").onclick=e=>{const r=e.target.dataset.r;if(!r)return;[...e.currentTarget.children].forEach(b=>b.classList.toggle("on",b===e.target));
     if(r==="all")wkAll();else c.timeScale().setVisibleRange({from:toT(nowMs()-r*365.25*DAY),to:toT(nowMs()+(r==="1"?30:180)*DAY)});};
