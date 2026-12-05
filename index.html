@@ -1623,6 +1623,16 @@ function cycleEvents(n){const tops=S.events.filter(e=>e.type==="top"&&e.cycle===
   const bots=top?S.events.filter(e=>e.type==="bottom"&&e.cycle>=n&&evT(e)>evT(top)&&(e.cycle===n||(evT(e)<halvingMs(n+1)))):[];
   const live=bots.filter(e=>e.status!=="broken"),bot=live.length?live.reduce((a,b)=>b.p<a.p?b:a):null;
   return{top,bot,broken:bots.filter(e=>e.status==="broken")};}
+/* hide a label only when it would sit on top of a more important one (current cycle first); re-run on zoom */
+function declutter(sv){if(!sv||!sv.getBBox)return;const T=[...sv.querySelectorAll("text[data-ax]")];if(!T.length)return;
+  const pri=t=>(t.getAttribute("font-weight")==="800"?2:0)+(+(t.getAttribute("opacity")||1)>=.95?1:0);
+  T.forEach(t=>t.style.visibility="");const keep=[];
+  sv.querySelectorAll(".zs").forEach(g=>{try{const b=g.getBBox(),m=g.getCTM&&g.getCTM(),sm=sv.getCTM&&sv.getCTM();if(m&&sm){const k=sm.inverse().multiply(m);keep.push({x:b.x*k.a+k.e,y:b.y*k.d+k.f,width:b.width*k.a,height:b.height*k.d});}}catch(e){}});
+  const hit=(a,b,p)=>a.x<b.x+b.width+p&&b.x<a.x+a.width+p&&a.y<b.y+b.height+p&&b.y<a.y+a.height+p;
+  T.map((t,i)=>({t,i,p:pri(t)})).sort((a,b)=>b.p-a.p||a.i-b.i).forEach(({t})=>{let b;try{b=t.getBBox();}catch(e){return;}const pad=b.height*.08;
+    if(keep.some(k=>hit(b,k,pad)))t.style.visibility="hidden";else keep.push(b);});}
+function declutterStr(str){try{const d=document.createElement("div");d.style.cssText="position:absolute;left:-9999px;top:0;width:1000px;visibility:hidden";d.innerHTML=str;document.body.appendChild(d);const sv=d.querySelector("svg");declutter(sv);
+  sv.querySelectorAll("text[style*='hidden']").forEach(t=>t.remove());const out=d.innerHTML;d.remove();return out;}catch(e){return str;}}
 function spiralSVG(o){o=o||{};const clean=!!o.clean;
   const b=curBlock(),n=Math.floor(b/HALVING_BLOCKS),hNow=(b-n*HALVING_BLOCKS)/HALVING_BLOCKS*24;
   const C=500,RI=128,RO=332,turns=n+0.72,f=v=>v.toFixed(1);
@@ -1914,7 +1924,7 @@ async function snapCard(card,btn){
   let chK=null;try{const meta=snapMeta(card),cs=getComputedStyle(document.body);
     const tmp=null,tgt=card;
     const wk=!!card.querySelector("#chWeekly");chK=Object.keys(charts).find(k=>charts[k]&&charts[k].c&&card.contains(charts[k].c.chartElement&&charts[k].c.chartElement()));if(chK){const cv=await snapChartImage(card,meta,charts[chK],tk);await saveSnap(cv,card);return;}
-    const png=meta.clock?await svgCanvas(spiralSVG({clean:true}),1500):await htmlToImage.toCanvas(tgt,{pixelRatio:Math.min(meta.clock?1.6:3,Math.sqrt(8e6/Math.max(1,card.offsetWidth*card.offsetHeight))),backgroundColor:meta.clock?null:getComputedStyle(card).backgroundColor,skipFonts:true,
+    const png=meta.clock?await svgCanvas(declutterStr(spiralSVG({clean:true})),1500):await htmlToImage.toCanvas(tgt,{pixelRatio:Math.min(meta.clock?1.6:3,Math.sqrt(8e6/Math.max(1,card.offsetWidth*card.offsetHeight))),backgroundColor:meta.clock?null:getComputedStyle(card).backgroundColor,skipFonts:true,
       filter:n=>!(n.classList&&SNAP_SKIP.some(k=>n.classList.contains(k)))&&!(n.id&&["clkLive","clkLeg","clkSeg2","clkList"].includes(n.id))&&!(n.tagName==="TABLE"&&card.classList.contains("cm"))});
     if(tmp)tmp.remove();
     const tall=png.height/png.width>0.8,W=tall?1440:2400,H=tall?1800:1350,P=tall?80:112,F=cs.fontFamily;
@@ -1967,7 +1977,7 @@ function clkZoomInit(){const box=$("clkZoom"),el=$("clockBig");if(!box||!el)retu
         const ax=num(t,"data-ax"),ay=num(t,"data-ay");if(ax!=null&&t._x!=null){t.setAttribute("x",ax+(t._x-ax)*k);t.setAttribute("y",ay+(t._y-ay)*k);}});
       sv.querySelectorAll(".zs").forEach(g=>{const ax=+g.dataset.ax,ay=+g.dataset.ay,tx=+g.dataset.tx,ty=+g.dataset.ty;g.setAttribute("transform",`translate(${ax+(tx-ax)*k} ${ay+(ty-ay)*k}) scale(${k})`);});
       sv.querySelectorAll("circle").forEach(c=>{if(c.closest(".zs"))return;if(c._r===undefined){c._r=num(c,"r");c._sw=num(c,"stroke-width");}if(c._r!=null&&c._r<=30){c.setAttribute("r",c._r*k);if(c._sw)c.setAttribute("stroke-width",c._sw*k);}});} /* vector zoom: redrawn sharp at every level */
-    box.classList.toggle("zoomed",CZ.s>1.01);};
+    box.classList.toggle("zoomed",CZ.s>1.01);clearTimeout(box._dc);box._dc=setTimeout(()=>declutter(el.querySelector("svg")),anim?200:60);};
   const zoomAt=(f,px,py,anim)=>{const ns=Math.min(6,Math.max(1,CZ.s*f)),k=ns/CZ.s;CZ.x=px-(px-CZ.x)*k;CZ.y=py-(py-CZ.y)*k;CZ.s=ns;apply(anim);};
   apply(false);if(box._zi)return;box._zi=1;
   const z=document.createElement("div");z.className="zbar";
@@ -1985,7 +1995,7 @@ function clkZoomInit(){const box=$("clkZoom"),el=$("clockBig");if(!box||!el)retu
   box.addEventListener("wheel",e=>{e.preventDefault();const[px,py]=rel(e);zoomAt(e.deltaY<0?1.15:1/1.15,px,py,0);},{passive:false});
   addEventListener("resize",()=>apply(0));}
 function renderClockModal(){const m=$("clkModal");if(!m||!m.classList.contains("on"))return;
-  $("clockBig").innerHTML=spiralSVG();clkZoomInit();
+  $("clockBig").innerHTML=spiralSVG();clkZoomInit();declutter($("clockBig").querySelector("svg"));
   $("clkSeg2").innerHTML="";
   {const b=curBlock(),n=Math.floor(b/HALVING_BLOCKS),h=(b-n*HALVING_BLOCKS)/HALVING_BLOCKS*24,[ph,col]=phaseOf(h,true),lc=M.ev.find(c=>c.n===n),dl=Math.ceil((dateAt((n+1)*HALVING_BLOCKS)-nowMs())/DAY);
     let st="";if(lc){const tp=lc.top,bt=lc.bot;
@@ -2008,7 +2018,7 @@ const CD=[];
 function renderDash(){
   const b=curBlock(),n=Math.floor(b/HALVING_BLOCKS),base=n*HALVING_BLOCKS,h=(b-base)/HALVING_BLOCKS*24;
   const hms=halvingMs(n),days=(nowMs()-hms)/DAY,[ph,col]=phaseOf(h,true),F=forecast();
-  $("clock").innerHTML=spiralSVG();renderBotMeter();try{renderSide();}catch(e){console.error(e)}$("clock").classList.toggle("clk-mini",window.matchMedia("(max-width:700px)").matches);
+  $("clock").innerHTML=spiralSVG();declutter($("clock").querySelector("svg"));renderBotMeter();try{renderSide();}catch(e){console.error(e)}$("clock").classList.toggle("clk-mini",window.matchMedia("(max-width:700px)").matches);
   $("fClock").textContent=`${L("Saacad","Time")} = (${nf(b)} − ${nf(base)}) ÷ 210,000 × 24 = ${h.toFixed(2)} → ${hm(h)}`;
   $("clkLeg").innerHTML="";
   $("clock").onclick=()=>clockModal(true);renderClockModal();
