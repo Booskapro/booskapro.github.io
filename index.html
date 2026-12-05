@@ -2337,7 +2337,7 @@ function eventMarkers(){const m=[];
 const WKL_DEF=[["tr","Trend","Trend","#cbd5e1"],["fl","Sagxad","Floor","var(--gr)"],["ath","ATH","ATH","var(--tx)"],["ld","ATH×0.79","ATH×0.79","var(--pu)"],["cf","Xaqiijin","Confirm","var(--or)"],["lo","Low","Low","var(--gr)"],["hv","Halving","Halving","var(--or)"],["ev","Top / Low","Top / Low","var(--rd)"],["fc","Saadaal (~)","Forecast (~)","var(--mu)"]];
 let WKT=(()=>{try{return localStorage.getItem("booska_wkt")||"rb";}catch(e){return"rb";}})();
 let WKL=(()=>{const d={tr:true,fl:true,ath:false,ld:false,cf:true,lo:true,hv:true,ev:true,fc:false};try{return Object.assign(d,JSON.parse(localStorage.getItem("booska_wkl")||"{}"));}catch(e){return d;}})();
-function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{...baseOpts(),rightPriceScale:{mode:1,borderColor:cssv("--line"),scaleMargins:{top:0.06,bottom:0.04}}});
+function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{...baseOpts(),timeScale:{...(baseOpts().timeScale||{}),fixLeftEdge:true,fixRightEdge:true},rightPriceScale:{mode:1,borderColor:cssv("--line"),scaleMargins:{top:0.06,bottom:0.04}}});
   const F=forecast();
   // RAINBOW: colour bands from the floor up to Trend×2 (built from the same formula), price as one clean line on top
   const RB=[[2.0,"#b91c1c"],[1.5,"#ea580c"],[1.15,"#f59e0b"],[1.0,"#eab308"],[0.8,"#84cc16"],[0.62,"#22c55e"],[M.floorR,"#0ea5e9"]];
@@ -2381,14 +2381,14 @@ function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{..
   charts._wkLeg=()=>[["#26a69a",L("Qiimaha (toddobaad)","Price (weekly)")],["#94a3b8","Trend"],["#22c55e",L("Sagxad","Floor")],["#f59e0b",L("Xaqiijin","Confirm")]];
   const wkAll=()=>c.timeScale().setVisibleRange({from:toT(S.weekly[0].t),to:toT(nowMs()+180*DAY)}); // "All" = real data (+6 months), not the trend line out to 2031
   c.timeScale().fitContent();charts.wk={c,cs,rbMask,rbOn,mkS:rbLine,mkGet:()=>curMk,legItems:()=>rbOn()?RBL:charts._wkLeg()};addZoom(c,$("chWeekly"),()=>{const b=$("rangeSeg").querySelector("button.on");b?b.click():c.timeScale().fitContent();});
-  {const host=$("chWeekly"),cv=document.createElement("canvas");cv.className="lblcv";host.appendChild(cv);charts.wk.lblCv=cv;
-   const draw=()=>{const ch=charts.wk;if(!ch||ch._snap)return;const r=host.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);cv.style.width=r.width+"px";cv.style.height=r.height+"px";
+  {const host=$("chWeekly");host.querySelectorAll(".lblcv").forEach(o=>o.remove());const cv=document.createElement("canvas"),me=charts.wk;cv.className="lblcv";host.appendChild(cv);me.lblCv=cv;
+   const draw=()=>{const ch=charts.wk;if(ch!==me||!cv.isConnected)return;if(ch._snap)return;const r=host.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);cv.style.width=r.width+"px";cv.style.height=r.height+"px";
      const x=cv.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);if(!rbOn()||!curMk.length)return;
      const pw=r.width-(c.priceScale("right").width()||0),FS=r.width<560?10.5:r.width<900?12:13.5;
      x.save();x.beginPath();x.rect(0,0,pw,r.height-26);x.clip();snapLabels(x,ch,curMk,{bg:isLight()?"#ffffff":"#0b0f17",small:r.width<560,minY:46},FS,pw,r.height-6);x.restore();};
    charts.wk.drawLbl=draw;c.timeScale().subscribeVisibleLogicalRangeChange(()=>requestAnimationFrame(draw));
    /* also redraw when the price axis is stretched/dragged (that does not fire a time-range event): watch the mapping every frame */
-   let sig="";const watch=()=>{try{if(host.offsetParent&&!charts.wk._snap&&rbOn()&&curMk.length){const m=curMk[0],k=[rbLine.priceToCoordinate(1000),rbLine.priceToCoordinate(100000),c.timeScale().timeToCoordinate(m.time),host.clientWidth,host.clientHeight].map(v=>v==null?"n":Math.round(v)).join(",");if(k!==sig){sig=k;draw();}}}catch(e){}requestAnimationFrame(watch);};requestAnimationFrame(watch);new ResizeObserver(()=>requestAnimationFrame(draw)).observe(host);setTimeout(draw,200);}
+   let sig="";const watch=()=>{if(charts.wk!==me||!cv.isConnected)return; /* chart was rebuilt (theme / language): this loop ends */try{if(host.offsetParent&&!charts.wk._snap&&rbOn()&&curMk.length){const m=curMk[0],k=[rbLine.priceToCoordinate(1000),rbLine.priceToCoordinate(100000),c.timeScale().timeToCoordinate(m.time),host.clientWidth,host.clientHeight].map(v=>v==null?"n":Math.round(v)).join(",");if(k!==sig){sig=k;draw();}}}catch(e){}requestAnimationFrame(watch);};requestAnimationFrame(watch);const ro=new ResizeObserver(()=>{if(charts.wk!==me){ro.disconnect();return;}requestAnimationFrame(draw);});ro.observe(host);setTimeout(draw,200);}
   {c.timeScale().setVisibleRange({from:toT(nowMs()-8*365.25*DAY),to:toT(nowMs()+180*DAY)});[...$("rangeSeg").children].forEach(x=>x.classList.toggle("on",x.dataset.r==="8"));} // default view: the last 8 years (clearer than all history)
   $("rangeSeg").onclick=e=>{const r=e.target.dataset.r;if(!r)return;[...e.currentTarget.children].forEach(b=>b.classList.toggle("on",b===e.target));
     if(r==="all")wkAll();else c.timeScale().setVisibleRange({from:toT(nowMs()-r*365.25*DAY),to:toT(nowMs()+(r==="1"?30:180)*DAY)});};
