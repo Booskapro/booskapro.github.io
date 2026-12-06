@@ -539,6 +539,8 @@ a.dm-hot{position:relative}a.dm-hot:after{content:"";position:absolute;top:4px;r
 @media(max-width:820px){.dm-two{grid-template-columns:1fr}.dm-list{max-height:420px}}
 
 .dm-focus{outline:2px solid #F7931A;outline-offset:-2px;background:rgba(247,147,26,.14)!important;animation:dmf 1.2s ease 2}@keyframes dmf{50%{background:rgba(247,147,26,.32)}}
+
+.ic-paths{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px}.ic-paths>div{display:grid;grid-template-columns:1.3fr 1.2fr auto;gap:8px;padding:5px 0;border-top:1px dashed var(--line)}.ic-paths>div:first-of-type{border-top:0}.ic-paths b{color:var(--tx)}.ic-paths span{color:var(--mu)}
 </style>
 </head>
 <body>
@@ -1765,17 +1767,31 @@ function renderInvest(){const el=$("invPage");if(!el||!M||!M.ev)return;const seg
   <p class="cs" style="text-align:center;margin:10px 0 0">${L("Xog taariikhi ah oo ka timid 3 wareeg · <b>ma aha talo maaliyadeed</b> · go'aanka adiga ayaa leh","Historical pattern from 3 cycles · <b>not financial advice</b> · your decision")}</p>`;
   invCalc();renderInvMini(cur,mLeft);}
 let INV={m:100,n:11};
-function invCalc(){const el=$("invCalc");if(!el)return;const p=S.price||0,tot=INV.m*INV.n,btc=p?tot/p:0,F=forecast();
+/* monthly buying (DCA): the future prices are unknown, so the price path is taken from past cycles at the same phase
+   (same number of months after their top as today), scaled to today's price. Gives a range, not one number. */
+function dcaPaths(n){const wk=S.weekly||[],p=S.price||0,ev=(M&&M.ev||[]).filter(c=>c.top&&c.top.t);if(!wk.length||!p||ev.length<2)return[];
+  const cur=ev[ev.length-1],since=nowMs()-cur.top.t,MO=30.44*DAY,px=t=>{let r=null;for(const w of wk){if(w.t<=t)r=w;else break;}return r?r.c:null;},out=[];
+  for(const c of ev.slice(0,-1)){const t0=c.top.t+since,p0=px(t0);if(!p0||t0+n*MO>wk[wk.length-1].t)continue;let inv=0,btc=0;
+    for(let k=0;k<n;k++){const pk=px(t0+k*MO);if(!pk)continue;const sc=p*pk/p0;btc+=1/sc;inv++;}
+    if(inv)out.push({y:new Date(c.bot&&c.bot.t?c.bot.t:t0).getUTCFullYear(),avg:inv/btc,endR:px(t0+(n-1)*MO)/p0});}
+  return out;}
+function invCalc(){const el=$("invCalc");if(!el)return;const p=S.price||0,tot=INV.m*INV.n,F=forecast();
+  const P=dcaPaths(INV.n),btcFlat=p?tot/p:0,bt=P.map(x=>tot/x.avg),bMin=bt.length?Math.min(...bt,btcFlat):btcFlat,bMax=bt.length?Math.max(...bt,btcFlat):btcFlat,bMid=bt.length?[...bt,btcFlat].sort((a,b)=>a-b)[Math.floor((bt.length+1)/2)]:btcFlat;
   const tA=(F.topLo+F.topHi)/2,H=invHistory(zoneSegs()),lx=H.length?H[H.length-1].x:4,nx=Math.pow(lx,M.kc||0.66),tB=Math.min(tA*0.8,S.low*nx),tC=S.low;
   const sc=[["var(--gr)",L("Haddii taariikhdu ku celiso","If history repeats"),L("Moodeelka top-ka xiga","Next-top model")+` ≈ ${usdK(F.topLo)}–${usdK(F.topHi)}`,tA],
     ["var(--ye)",L("Haddii faa'iidadu sii yaraato","If returns keep shrinking"),L(`Natiijada ×${lx.toFixed(1)} → ×${nx.toFixed(1)}, sidii ay u yaraatay`,`Result ×${lx.toFixed(1)} → ×${nx.toFixed(1)}, shrinking as before`)+` · ≈ ${usdK(tB)}`,tB],
     ["var(--rd)",L("Haddii wareeggu jabo","If the cycle breaks"),L("Qiimuhu wuxuu ku noqdaa low-ga hadda","Price returns to the current low")+` ${usd(tC)}`,tC]];
+  const fb=v=>v.toFixed(v<0.1?4:3);
   el.innerHTML=`<p class="ct">${L("Xisaabiyaha fursadaha","Scenario calculator")}</p><p class="cs">${L("Fursado, ma aha saadaal · qiimaha hadda waa live","Scenarios, not predictions · live price")}</p>
    <div class="ic-in"><label>${L("Bishii ($)","Per month ($)")}<input id="icM" type="number" min="1" step="10" value="${INV.m}"></label><label>${L("Bilood","Months")}<input id="icN" type="number" min="1" max="60" value="${INV.n}"></label></div>
-   <div class="ic-sum"><div><span>${L("Wadarta","Total")}</span><b>${usd(tot)}</b></div><div><span>${L("Qiimaha hadda","Price now")}</span><b style="color:var(--or)">${usd(p)}</b></div><div><span>≈ BTC</span><b>${btc.toFixed(btc<0.1?4:3)}</b></div></div>
-   ${sc.map(([c,t1,t2,px])=>{const v=btc*px,x=v/tot;return`<div class="ic-sc" style="--c:${c}"><div><strong>${t1}</strong><span>${t2}</span></div><div class="r"><b>${usd(v)}</b><span>${x>=1?"×"+x.toFixed(1):pct((x-1)*100)}</span></div></div>`;}).join("")}
-   <p class="cs" style="margin-top:8px">${L("Xisaabtu waxay u qaadanaysaa in dhammaan lagu iibsado qiimaha hadda. Lacag aadan lumin karin ha gelin.","Assumes every buy at today's price. Never invest money you can't afford to lose.")}</p>`;
+   <div class="ic-sum"><div><span>${L("Wadarta","Total")}</span><b>${usd(tot)}</b></div><div><span>${L("Qiimaha hadda","Price now")}</span><b style="color:var(--or)">${usd(p)}</b></div><div><span>≈ BTC ${L("(qiyaas)","(est.)")}</span><b>${fb(bMin)}–${fb(bMax)}</b></div></div>
+   <div class="ic-paths"><p class="cs" style="margin:0 0 6px">${L(`Bil kasta qiime kale ayaa la iibsadaa. Haddii ${INV.n}-ka bilood ee soo socda qiimuhu u dhaqmo sidii wareeggii hore isla xilligan (${since0()} bilood kadib top-ka):`,`Every month buys at a different price. If the next ${INV.n} months move like past cycles at this same point (${since0()} months after the top):`)}</p>
+     ${P.map((x,i)=>`<div><span>${L("Sidii","Like")} ${x.y}</span><span>${L("celcelis","avg")} ${usd(x.avg)}</span><b>${fb(bt[i])} BTC</b></div>`).join("")}
+     <div><span>${L("Qiimuhu haddii uu taagnaado","If the price stays flat")}</span><span>${usd(p)}</span><b>${fb(btcFlat)} BTC</b></div></div>
+   ${sc.map(([c,t1,t2,px])=>{const v=bMid*px,x=v/tot,lo=bMin*px,hi=bMax*px;return`<div class="ic-sc" style="--c:${c}"><div><strong>${t1}</strong><span>${t2}</span></div><div class="r"><b>${usd(v)}</b><span>${x>=1?"×"+x.toFixed(1):pct((x-1)*100)} · ${usdK(lo)}–${usdK(hi)}</span></div></div>`;}).join("")}
+   <p class="cs" style="margin-top:8px">${L("Qiimaha mustaqbalka cidna ma oga – tirooyinkan waa qiyaas ka timid wareegyadii hore. Lacag aadan lumin karin ha gelin.","Nobody knows future prices – these are estimates from past cycles. Never invest money you can't afford to lose.")}</p>`;
   $("icM").oninput=e=>{INV.m=Math.max(0,+e.target.value||0);invCalcUpd();};$("icN").oninput=e=>{INV.n=clamp(+e.target.value||0,0,60);invCalcUpd();};}
+function since0(){const ev=(M&&M.ev||[]).filter(c=>c.top&&c.top.t),c=ev[ev.length-1];return c?Math.round((nowMs()-c.top.t)/(30.44*DAY)):"–";}
 function invCalcUpd(){const a=document.activeElement&&document.activeElement.id;invCalc();if(a&&$(a)){const i=$(a);i.focus();const v=i.value;i.value="";i.value=v;}}
 function renderInvMini(cur,mLeft){const el=$("invMini");if(!el)return;if(!cur){el.style.display="none";return;}el.style.display="";
   el.style.setProperty("--c",cur.z.col);
