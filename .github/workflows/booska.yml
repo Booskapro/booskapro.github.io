@@ -53,9 +53,9 @@ jobs:
       - name: Start the next run in ~10 minutes
         run: |
           sleep 480
-          # only one chain: do not start a run if another one is already waiting or running
-          busy=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow booska.yml --json status,databaseId -q "[.[]|select((.status==\"queued\" or .status==\"waiting\" or .status==\"pending\" or .status==\"in_progress\") and .databaseId!=${{ github.run_id }})]|length")
-          if [ "${busy:-0}" -gt 0 ]; then echo "another run is active ($busy) – not starting a new one"; exit 0; fi
+          # only one chain: if a newer run of this workflow exists, that one continues the chain (the newest always wins)
+          newer=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow booska.yml -L 20 --json databaseId -q "[.[]|select(.databaseId>${{ github.run_id }})]|length")
+          if [ "${newer:-0}" -gt 0 ]; then echo "a newer run exists ($newer) – it continues the chain"; exit 0; fi
           gh workflow run booska.yml --repo "$GITHUB_REPOSITORY" --ref main
         env:
           GH_TOKEN: ${{ github.token }}
