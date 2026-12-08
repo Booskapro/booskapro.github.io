@@ -1682,7 +1682,7 @@ function spiralSVG(o){o=o||{};const clean=!!o.clean;
     if(maj){const[tx,ty]=P(k,RO+90);s+=`<text x="${f(tx)}" y="${f(ty)}" text-anchor="middle" dominant-baseline="central" font-size="27" font-weight="700" fill="var(--tx)">${String(k).padStart(2,"0")}</text>`;}}
   // spiral path
   const pts=(a,z,st=260)=>{let p="";for(let i=0;i<=st;i++){const[x,y]=SP(a+(z-a)*i/st);p+=`${f(x)},${f(y)} `;}return p;};
-  s+=`<polyline points="${pts(0,turns,Math.round(turns*120))}" fill="none" stroke="var(--line)" stroke-width="3" opacity=".9"/>`;
+  const tEnd=n+mean(M.botWin)/24+.015;s+=`<polyline points="${pts(0,tEnd,Math.round(tEnd*120))}" fill="none" stroke="var(--line)" stroke-width="3" opacity=".9"/>`;
   const tN=(n-1)+hNow/24;
   s+=`<polyline points="${pts(n-1,tN,160)}" fill="none" stroke="${OR}" stroke-width="5" filter="url(#sg)"/>`;
   // halvings ◆ at 00
@@ -1690,8 +1690,8 @@ function spiralSVG(o){o=o||{};const clean=!!o.clean;
   for(let k=1;k<=n;k++){const[x,y]=SP(k-1);s+=dia(x,y,true,`${2012+4*(k-1)}`,k===n?1:.8);}
   {const[x,y]=SP(n);s+=dia(x,y,false,`~${new Date(halvingMs(n+1)).getUTCFullYear()}`,.85);}
   // events per cycle
-  const lab=(x,y,hh,txt,col,sign,cur,op=1)=>{const a=hh/24*2*Math.PI,dx=Math.cos(a)*sign,dy=Math.sin(a)*sign;
-    return`<text data-ax="${f(x)}" data-ay="${f(y)}" x="${f(x+dx*17)}" y="${f(y+dy*17+5)}" text-anchor="${dx>0?"start":"end"}" font-size="${cur?fs+2:fs}" font-weight="${cur?800:700}" fill="${col}" opacity="${op}" stroke="${BG}" stroke-width="3.5" paint-order="stroke">${txt}</text>`;};
+  const lab=(x,y,hh,txt,col,sign,cur,op=1,D=17)=>{const a=hh/24*2*Math.PI,dx=Math.cos(a)*sign,dy=Math.sin(a)*sign;
+    return`<text data-ax="${f(x)}" data-ay="${f(y)}" x="${f(x+dx*D)}" y="${f(y+dy*D+5)}" text-anchor="${dx>0?"start":"end"}" font-size="${cur?fs+2:fs}" font-weight="${cur?800:700}" fill="${col}" opacity="${op}" stroke="${BG}" stroke-width="3.5" paint-order="stroke">${txt}</text>`;};
   let late="";
   for(let cn=1;cn<=n;cn++){const E=cycleEvents(cn),cur=cn===n;
     if(E.top){const t=T(cn,evT(E.top)),[x,y]=SP(t),hh=(t%1)*24;
@@ -1704,7 +1704,7 @@ function spiralSVG(o){o=o||{};const clean=!!o.clean;
       const yr=new Date(evT(E.bot)).getUTCFullYear(),mk=st==="suspected"?"◐":(stage===1?"◑":"✔");
       if(st==="suspected"){s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${cur?11:8}" fill="${BG}" stroke="${GR}" stroke-width="4"><title>◐ ${t_("es_suspected")} · ${dstr(evT(E.bot))} · ${usd(E.bot.p)}</title></circle>`;}
       else s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${cur?11:7}" fill="${GR}" stroke="${cur?"#fff":BG}" stroke-width="${cur?3:2}"><title>${mk} ${dstr(evT(E.bot))} · ${usd(E.bot.p)} · ${hm(hh)}</title></circle>`+(cur&&stage===2?`<circle cx="${f(x)}" cy="${f(y)}" r="17" fill="none" stroke="${GR}" stroke-width="2.5"/>`:"");
-      late+=lab(x,y,hh,`${cur&&st!=="confirmed"||cur&&stage===1?mk+" ":""}${yr}`,GR,-1,cur,cur?1:.85);}}
+      {const[nx,ny]=SP(tN),near=cur&&Math.hypot(nx-x,ny-y)<26;late+=lab(x,y,hh,`${yr}`,GR,near?1:-1,cur,cur?1:.85,near?28:17);}}}
   // forecast next turn ◌
   {const F=forecast();for(const[ms,hh,col]of[[F.top,mean(M.topWin),RD],[F.bot,mean(M.botWin),GR]]){const[x,y]=SP(n+hh/24);
     s+=`<circle cx="${f(x)}" cy="${f(y)}" r="8" fill="${BG}" stroke="${col}" stroke-width="2.5" stroke-dasharray="3 2.5" opacity=".9"><title>~${dstr(ms)} · ~${hm(hh)}</title></circle>`;
@@ -1712,10 +1712,12 @@ function spiralSVG(o){o=o||{};const clean=!!o.clean;
   s+=late;
   // NOW: comet tail + heartbeat + TODAY tag
   for(let k=0;k<22;k++){const a=tN-(22-k)*0.0055,[x1,y1]=SP(a),[x2,y2]=SP(a+0.0055);s+=`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="#ffd59a" stroke-width="${(3+k*.22).toFixed(2)}" stroke-linecap="round" opacity="${(k/22).toFixed(2)}"/>`;}
-  {const[x,y]=SP(tN),ux=(x-C)/Math.hypot(x-C,y-C)||0,uy=(y-C)/Math.hypot(x-C,y-C)||1,tx=x+ux*74,ty=y+uy*56;
+  {const[x,y]=SP(tN),[tx,ty]=P(hNow,RO+104),[lx,ly]=P(hNow,RO+62);
+   s+=`<line x1="${f(x)}" y1="${f(y)}" x2="${f(lx)}" y2="${f(ly)}" stroke="${OR}" stroke-width="2" stroke-dasharray="4 4" opacity=".75"/>`;
    s+=`<g transform="translate(${f(x)} ${f(y)})">${clean?"":`<circle class="rip" r="14" fill="none" stroke="${OR}" stroke-width="3"/><circle class="rip r2" r="14" fill="none" stroke="${OR}" stroke-width="3"/><circle class="rip r3" r="14" fill="none" stroke="${OR}" stroke-width="2"/>`}
      <circle r="26" fill="${OR}" opacity=".28" filter="url(#sg)" class="beat"/><g class="beat"><circle r="11.5" fill="#fff"/><circle r="7.5" fill="${OR}"/></g></g>`;
-   s+=`<g class="zs" data-ax="${f(x)}" data-ay="${f(y)}" data-tx="${f(tx)}" data-ty="${f(ty)}" transform="translate(${f(tx)} ${f(ty)})"><rect x="-66" y="-17" width="132" height="34" rx="17" fill="${BG}" stroke="${OR}" stroke-width="2.5"/><circle cx="-46" cy="0" r="5" fill="#ef4444" class="blink"/><text x="8" y="6" text-anchor="middle" font-size="15.5" font-weight="800" fill="${OR}" letter-spacing="1.5">${L("MAANTA","TODAY")}</text></g>`;}
+   {const E=cycleEvents(n);if(E.bot){const[bx,by]=SP(T(n,evT(E.bot)));if(Math.hypot(bx-x,by-y)<26)s+=`<circle cx="${f(x)}" cy="${f(y)}" r="19" fill="none" stroke="${GR}" stroke-width="3.5"/>`;}}
+   s+=`<g class="zs" data-ax="${f(x)}" data-ay="${f(y)}" data-tx="${f(tx)}" data-ty="${f(ty)}" transform="translate(${f(tx)} ${f(ty)})"><rect x="-66" y="-17" width="132" height="34" rx="17" fill="${BG}" stroke="${OR}" stroke-width="2.5"/><circle cx="-46" cy="0" r="5" fill="${OR}" class="blink"/><text x="8" y="6" text-anchor="middle" font-size="15.5" font-weight="800" fill="${OR}" letter-spacing="1.5">${L("MAANTA","TODAY")}</text></g>`;}
   // centre
   s+=`<circle cx="${C}" cy="${C}" r="96" fill="var(--clock-face)" stroke="${OR}" stroke-width="3"/><circle cx="${C}" cy="${C}" r="96" fill="none" stroke="${OR}" stroke-width="3" opacity=".55" filter="url(#sg)"/>`;
   s+=`<text x="${C}" y="${C-28}" text-anchor="middle" font-size="14" fill="var(--mu)">${t("k_clock")}</text><text x="${C}" y="${C+16}" text-anchor="middle" font-size="50" font-weight="800" fill="${OR}">${hm(hNow)}</text><text x="${C}" y="${C+46}" text-anchor="middle" font-size="15" fill="var(--mu)">Block ${nf(b)}</text>`;
