@@ -550,6 +550,30 @@ a.dm-hot{position:relative}a.dm-hot:after{content:"";position:absolute;top:4px;r
 .zbar button.on{background:var(--or)!important;color:#111!important;border-color:var(--or)!important}
 #btCard.snapw{padding:34px 40px!important}#btCard.snapw .bt-t{font-size:15px;min-width:0}#btCard.snapw .bt-t td,#btCard.snapw .bt-t th{padding:12px 12px}#btCard .bt-h{margin-bottom:10px}
 #btCard .bt{border-top:0!important;margin-top:0!important;padding-top:0!important}#btCard.snapw .bt-h{display:none}
+
+/* bottom meter v2 (stepper) */
+#botMeter{padding:26px 28px}
+.bm2-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.bm2-k{font-size:11px;letter-spacing:1.6px;color:var(--mu);font-weight:700;text-transform:uppercase}
+.bm2-p{font-size:46px;font-weight:800;letter-spacing:-1px;line-height:1.05;margin-top:4px}
+.bm2-s{font-size:13.5px;color:var(--mu);margin-top:6px}.bm2-s b{color:var(--tx)}
+.bm2-r{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+.bm2-trk{position:relative;height:34px;margin:62px 14px 0}
+.bm2-rail,.bm2-fill{position:absolute;left:0;top:14px;height:6px;border-radius:4px}.bm2-rail{right:0;background:var(--line)}
+.bm2-fill{background:linear-gradient(90deg,#16a34a,#F7931A)}
+.bm2-at{position:absolute;top:3px;transform:translateX(-50%)}
+.bm2-dot{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-style:normal;font-weight:900;font-size:13px;background:var(--card);border:3px solid var(--line);color:var(--mu)}
+.bm2-dot.ok{background:#16a34a;border-color:#16a34a;color:#fff}.bm2-dot.cur{border-color:#F7931A;color:#F7931A}
+.bm2-now{position:absolute;top:2px;width:3px;height:30px;margin-left:-1.5px;background:var(--tx);border-radius:2px}
+.bm2-tag{position:absolute;top:-34px;transform:translateX(-50%);background:var(--tx);color:var(--card);padding:4px 10px;border-radius:8px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.bm2-lab{position:relative;height:74px;margin:8px 0 0}.bm2-lab>div{position:absolute;top:0;left:0}.bm2-lab>.c{transform:translateX(-50%);text-align:center}.bm2-lab>.r{left:auto;right:0;text-align:right}
+.bm2-lab b{display:block;font-size:20px;font-weight:800;margin-top:2px}.bm2-lab span{display:block;font-size:12px;color:var(--mu);margin-top:1px}.bm2-lab span.w{color:#ea580c;font-weight:700}.bm2-lab span.ok{color:var(--gr);font-weight:700}
+.bm2-info{display:grid;grid-template-columns:1.8fr 1fr;gap:12px;margin-top:14px}
+.bm2-msg{background:color-mix(in srgb,#F7931A 9%,var(--card));border:1px solid color-mix(in srgb,#F7931A 35%,transparent);border-radius:14px;padding:14px 16px;font-size:14.5px;line-height:1.45}
+.bm2-st{border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:13.5px;display:flex;flex-direction:column;justify-content:center;gap:6px}.bm2-st div{display:flex;justify-content:space-between;gap:10px}.bm2-st span{color:var(--mu)}
+.bm2-src{font-size:11.5px;color:var(--mu);margin:12px 0 0}
+@media(max-width:600px){#botMeter{padding:20px 18px}#botMeter:not(.snapw) .bm2-r{align-items:flex-start;text-align:left}.bm2-p{font-size:38px}.bm2-info{grid-template-columns:1fr}.bm2-lab b{font-size:16px}.bm2-lab .bm2-k{font-size:9.5px;letter-spacing:.8px}.bm2-lab span{font-size:11px}.bm2-lab{height:66px}.bm2-trk{margin:58px 12px 0}}
+#botMeter.snapw{padding:40px 44px!important}#botMeter.snapw .bm2-p{font-size:64px}#botMeter.snapw .bm2-info{grid-template-columns:1.8fr 1fr}#botMeter.snapw .bm2-lab b{font-size:24px}#botMeter.snapw .bm2-lab{height:84px}#botMeter.snapw .bm2-lab .bm2-k{font-size:12px;letter-spacing:1.6px}#botMeter.snapw .bm2-lab span{font-size:13px}
 </style>
 </head>
 <body>
@@ -1838,13 +1862,22 @@ function renderBotMeter(){const el=$("botMeter");if(!el)return;
   const goal=stage===0?c1:stage===1?c2:null,need=goal?Math.max(0,goal-p):0;
   const br=E.broken.length?E.broken[E.broken.length-1]:null;
   el.innerHTML=`${br?`<div class="bm-warn">⚠ ${L(`Bottom-kii ${usd(br.p)} (${dstr(evT(br))}${br.confirmedAt?" · ✔ "+dstr(evT({t:br.confirmedAt})):""}) waa la jebiyay ${br.brokenAt?dstr(evT({t:br.brokenAt})):""} · low cusub ${usd(lo)} ◐`,`The ${usd(br.p)} bottom (${dstr(evT(br))}${br.confirmedAt?" · ✔ "+dstr(evT({t:br.confirmedAt})):""}) was broken ${br.brokenAt?dstr(evT({t:br.brokenAt})):""} · new low ${usd(lo)} ◐`)}</div>`:""}
-  <div class="bm-h"><div><p class="ct">${L("Bottom-ka wareeggan","This cycle's bottom")}</p><p class="cs">${L("Xaqiijin: toddobaad ku xirma qiime ka sarreeya","Confirmation: a weekly close above")} Low × 1.20 → × 1.50</p></div>
-    <span class="bm-badge" style="--c:${B[2]}">${B[0]} ${B[1]}</span></div>
-  <div class="bm-bar"><div class="bm-fill" style="width:${stage===2?100:pp}%;background:${B[2]}"></div><i class="bm-tick" style="left:${m1}%"></i>
-    ${stage<2?`<div class="bm-now" style="left:${pp}%"><b>${usd(p)}</b><span>${L("HADDA","NOW")}</span></div>`:""}</div>
-  <div class="bm-lab"><div><b style="color:var(--gr)">LOW ${usd(lo)}</b><span>${dstr(evT(bot))}${/median/i.test(bot.src||"")?" · Median ("+String(bot.src).replace(/^Median · /,"")+")":/coinbase|kraken|bitstamp/i.test(bot.src||"")?" · "+String(bot.src).split(" ")[0]:""}</span></div><div style="left:${m1}%"><b>◑ ${usd(c1)}</b><span>× 1.20</span></div><div class="r"><b style="color:var(--gr)">✔ ${usd(c2)}</b><span>× 1.50</span></div></div>
-  <div class="bm-foot"><span>${goal?L(`Waxaa ka dhiman <b style="color:${B[2]}">${pct((need/p)*100)} (${usd(need)})</b> · toddobaadku wuxuu xirmayaa ${dstr(nextClose)} 23:59 UTC`,`<b style="color:${B[2]}">${pct((need/p)*100)} (${usd(need)})</b> to go · the week closes ${dstr(nextClose)} 23:59 UTC`):L("✔ Bottom-ka wareeggan waa la xaqiijiyay","✔ This cycle's bottom is confirmed")}</span>
-    <span>${L("Kalsooni","Confidence")} <b>${conf}/10</b> · ${okT?"✔":"⏳"} ${L(`${months.toFixed(1)} bilood top-ka kadib (≥ 11.5)`,`${months.toFixed(1)} months after the top (≥ 11.5)`)}</span></div>
+  ${(()=>{const sd=ms=>dstr(ms).replace(/ \d{4}$/,""),up=(p/lo-1)*100,dd=(lo/(S.ath||E.top.p)-1)*100,cls=sd(nextClose);
+    const tg=clamp(pp,7,93),s1=stage>=1,s2=stage>=2;
+    const msg=s2?L("✔ Bottom-ka wareeggan waa la xaqiijiyay · labada heerba waa la gaaray","✔ This cycle's bottom is confirmed · both levels reached")
+      :p>=goal?L(`Qiimuhu wuxuu ka sarreeyaa <b>${usd(goal)}</b> · haddii toddobaadku ku xirmo halkan <b>${cls}</b>, heerka ${stage+1} waa ✓`,`Price is above <b>${usd(goal)}</b> · if the week closes here on <b>${cls}</b>, level ${stage+1} is ✓`)
+      :L(`Waxaa ka dhiman <b>${pct((need/p)*100)} (${usd(need)})</b> si loo gaaro heerka ${stage+1} · toddobaadku wuxuu xirmayaa <b>${cls}</b> 23:59 UTC`,`<b>${pct((need/p)*100)} (${usd(need)})</b> to go for level ${stage+1} · the week closes <b>${cls}</b> 23:59 UTC`);
+    const dot=(ok,num,cur)=>`<i class="bm2-dot${ok?" ok":cur?" cur":""}">${ok?"✓":num}</i>`;
+    return`<div class="bm2-top"><div><div class="bm2-k">${L("Qiimaha hadda","Price now")}</div><div class="bm2-p">${usd(p)}</div><div class="bm2-s">${pct(up)} ${L("Low-ka kadib","since the low")} · ${months.toFixed(0)} ${L("bil top-ka kadib","mo after the top")} ${okT?"✓":"⏳"}</div></div>
+      <div class="bm2-r"><span class="bm-badge" style="--c:${B[2]}">● ${B[1]}</span><div class="bm2-s">${L("Kalsooni","Confidence")} <b>${conf}/10</b></div></div></div>
+    <div class="bm2-trk"><div class="bm2-rail"></div><div class="bm2-fill" style="width:${s2?100:pp}%"></div>
+      <span class="bm2-at" style="left:0">${dot(true,"")}</span><span class="bm2-at" style="left:${m1}%">${dot(s1,1,!s1)}</span><span class="bm2-at" style="left:100%">${dot(s2,2,s1&&!s2)}</span>
+      ${s2?"":`<span class="bm2-now" style="left:${pp}%"></span><span class="bm2-tag" style="${pp>72?"left:auto;right:-14px;transform:none":pp<28?"left:-14px;transform:none":"left:"+tg+"%"}">${L("Hadda","Now")} ${usd(p)}</span>`}</div>
+    <div class="bm2-lab"><div><div class="bm2-k">Low</div><b style="color:var(--gr)">${usd(lo)}</b><span>${dstr(evT(bot))}</span></div>
+      <div class="c" style="left:${m1}%"><div class="bm2-k">${L("Heerka","Level")} 1 · ×1.20</div><b>${usd(c1)}</b><span class="${s1?"ok":"w"}">${s1?L("✓ la gaaray","✓ reached"):"⏳ weekly close "+cls}</span></div>
+      <div class="r"><div class="bm2-k">${L("Heerka","Level")} 2 · ×1.50</div><b>${usd(c2)}</b><span class="${s2?"ok":""}">${s2?L("✓ la gaaray","✓ reached"):pct((c2/p-1)*100)+" "+L("ka dhiman","to go")}</span></div></div>
+    <div class="bm2-info"><div class="bm2-msg">${msg}</div><div class="bm2-st"><div><span>${L("Low-ka kadib","Since the low")}</span><b>${pct(up)}</b></div><div><span>${pct(dd,0)} ATH-ka</span><b>${usd(S.ath||E.top.p)}</b></div></div></div>
+    <p class="bm2-src">${L("Xaqiijin: toddobaad ku xirma qiime ka sarreeya Low × 1.20 → × 1.50","Confirmation: a weekly close above Low × 1.20 → × 1.50")}${/median/i.test(bot.src||"")?" · Median ("+String(bot.src).replace(/^Median · /,"")+")":""}</p>`;})()}
 `;
   const bc=$("btCard");if(bc){const tt=botTimeTable(bot);bc.style.display=tt?"":"none";bc.innerHTML=tt.replace('<p class="bt-h">','<p class="ct bt-h">')+`<p class="cs" style="margin-top:6px">${L("Xog taariikhi ah (3 wareeg) · ma aha talo maaliyadeed","Historical pattern (3 cycles) · not financial advice")}</p>`;}}
 /* how many months each bottom needed until it was confirmed (first weekly close ≥ Low×1.20 and ≥ Low×1.50) – all from the weekly candles */
@@ -2017,8 +2050,8 @@ async function snapCard(card,btn){
     if(pw){const host=pw.el.querySelector(".pw-chart"),im=new Image();pw.c.applyOptions({watermark:{visible:false}});im.src=pw.c.takeScreenshot().toDataURL("image/png");pw.c.applyOptions({watermark:{visible:true}});try{await im.decode();}catch(e){}
       im.className="pw-shot";im.style.cssText="position:absolute;inset:0;width:100%;height:100%;z-index:0";host.parentNode.insertBefore(im,host);host.style.visibility="hidden";tmp={remove(){im.remove();host.style.visibility="";}};}
     /* narrow text cards (phone): lay them out wider so the picture is not a thin strip */
-    const nar=!meta.clock&&!pw&&card.id!=="botMeter"&&card.offsetWidth<600&&!card.querySelector("canvas");let oldW=null;
-    if(nar){oldW=card.style.cssText;const wide=card.classList.contains("sgx")||card.id==="btCard";card.style.width=card.id==="btCard"?"1180px":wide?"1120px":"620px";card.style.maxWidth="none";if(wide)card.classList.add("snapw");await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
+    const nar=!meta.clock&&!pw&&card.offsetWidth<600&&!card.querySelector("canvas");let oldW=null;
+    if(nar){oldW=card.style.cssText;const wide=card.classList.contains("sgx")||card.id==="btCard"||card.id==="botMeter";card.style.width=(card.id==="btCard"||card.id==="botMeter")?"1180px":wide?"1120px":"620px";card.style.maxWidth="none";if(wide)card.classList.add("snapw");await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
     const wk=!!card.querySelector("#chWeekly");chK=Object.keys(charts).find(k=>charts[k]&&charts[k].c&&card.contains(charts[k].c.chartElement&&charts[k].c.chartElement()));if(chK){const cv=await snapChartImage(card,meta,charts[chK],tk);await saveSnap(cv,card);return;}
     const png=meta.clock?await svgCanvas(declutterStr(spiralSVG({clean:true})),1500):await htmlToImage.toCanvas(tgt,{pixelRatio:Math.min(meta.clock?1.6:3,Math.sqrt(8e6/Math.max(1,card.offsetWidth*card.offsetHeight))),backgroundColor:meta.clock?null:getComputedStyle(card).backgroundColor,skipFonts:true,
       filter:n=>!(n.classList&&(SNAP_SKIP.some(k=>n.classList.contains(k))||(pw&&n.classList.contains("pw-chart"))))&&!(n.id&&["clkLive","clkLeg","clkSeg2","clkList","sgUpd"].includes(n.id))&&!(n.tagName==="TABLE"&&card.classList.contains("cm"))});
