@@ -4,7 +4,7 @@
 const DAY=864e5, HALVING_BLOCKS=210000;
 const HALV=[{b:0,t:Date.UTC(2009,0,3,18,15,5)}]; // filled from the event log (exact halving block times)
 const CONF=1.20, FIT_FROM=Date.UTC(2013,3,28);
-const SNAP={block:977195,tBlock:Date.UTC(2026,10,23,11,25),price:61309,tPrice:Date.UTC(2026,10,23,11,37)};
+const SNAP={block:979490,tBlock:Date.UTC(2026,11,10,1,8),price:49767,tPrice:Date.UTC(2026,11,10,1,8)};
 
 /* ---------------- i18n ---------------- */
 const MON={so:["Jan","Feb","Mar","Abr","Mey","Jun","Lul","Ogo","Sep","Okt","Nov","Dis"],en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]};
@@ -108,7 +108,7 @@ const S={block:SNAP.block,tBlock:SNAP.tBlock,price:SNAP.price,chg:null,liveB:fal
   srcB:"snapshot",srcP:"snapshot",tP:SNAP.tPrice,tW:null,srcW:"Coin Metrics + CoinGecko",srcC:null,candles:[],
   weekly:WEEKLY.map(r=>({t:ymd(r[0]),o:r[1],h:r[2],l:r[3],c:r[4]})),events:JSON.parse(JSON.stringify(EVENTS.events||EVENTS))};
 const nowMs=()=>Date.now();
-function curBlock(){if(S.liveB)return S.block;return Math.floor(SNAP.block+(nowMs()-SNAP.tBlock)/(avgMin()*60000));}
+function curBlock(){if(S.liveB)return S.block;return Math.floor(S.block+(nowMs()-S.tBlock)/(avgMin()*60000));}
 function avgMin(){const h=HALV[HALV.length-1];return (S.tBlock-h.t)/60000/Math.max(1,S.block-h.b);}
 function anchors(){return HALV.map(h=>[h.t,h.b]).concat([[S.liveB?S.tBlock:nowMs(),curBlock()]]);}
 function blockAt(ms){const A=anchors();
@@ -146,10 +146,11 @@ function buildModel(){
   const hd=n=>dayOf(HALV[n].t),hrs=(ms,n)=>(blockAt(ms)-n*HALVING_BLOCKS)/HALVING_BLOCKS*24;
   const ev=cyclesFromEvents();
   ev.forEach(c=>{for(const e of[c.top,c.bot]){e.h=hrs(e.t,c.n);e.hm=hm(e.h);e.days=Math.round((e.t-hd(c.n))/DAY);}});
-  const cyc=ev.filter(c=>c.n>=2),topD=cyc.map(c=>c.top.days),botD=cyc.map(c=>c.bot.days);
+  // history only: a bottom that is still "suspected" must not define the windows it is judged by
+  const cyc=ev.filter(c=>c.n>=2),cycB=cyc.filter(c=>!c.bot.prov),topD=cyc.map(c=>c.top.days),botD=cycB.map(c=>c.bot.days);
   const loo=a=>a.map((x,i)=>Math.abs(x-mean(a.filter((_,j)=>j!==i))));
-  const fr=cyc.map(c=>c.bot.p/tr(c.bot.t)),fr10=cyc.map(c=>c.bot.p/tr(c.bot.t,pl10));
-  const lad=ev.filter(c=>c.n>=3).map(c=>c.bot.p/ev.find(x=>x.n===c.n-1).top.p);
+  const fr=cycB.map(c=>c.bot.p/tr(c.bot.t)),fr10=cycB.map(c=>c.bot.p/tr(c.bot.t,pl10));
+  const lad=ev.filter(c=>c.n>=3&&!c.bot.prov).map(c=>c.bot.p/ev.find(x=>x.n===c.n-1).top.p);
   // close-based extremes (daily closes, from the weekly high/low of closes)
   const cl=ev.map(c=>({n:c.n,top:extIn(c.top.t-21*DAY,c.top.t+21*DAY,"h",true),bot:extIn(c.bot.t-21*DAY,c.bot.t+21*DAY,"l",false)}));
   const mult=[];for(let i=1;i<ev.length;i++)mult.push({n:ev[i].n,c:cl[i].top.h/cl[i-1].bot.l,i:ev[i].top.p/ev[i-1].bot.p,tc:cl[i].top.h,bc:cl[i-1].bot.l});
@@ -161,7 +162,7 @@ function buildModel(){
     const r=extIn(a.t+7*DAY,c.bot.t-7*DAY,"h",true);const H=HALV[c.n].t;return{n:c.n,lo:a,rel:r,loMo:(a.t-H)/MO,relMo:r?(r.t-H)/MO:null};});
   const rng=a=>[Math.min(...a),Math.max(...a)];
   M={pl,pl10,trend:tr,ev,cyc,topD,botD,topDays:mean(topD),botDays:mean(botD),looTop:loo(topD),looBot:loo(botD),
-    topWin:rng(cyc.map(c=>c.top.h)),botWin:rng(cyc.map(c=>c.bot.h)),fr,fr10,floorR:mean(fr),lad,ladder:mean(lad),
+    topWin:rng(cyc.map(c=>c.top.h)),botWin:rng(cycB.map(c=>c.bot.h)),fr,fr10,floorR:mean(fr),lad,ladder:mean(lad),
     mult,ksC,ksI,kc:mean(ksC),ki:mean(ksI),pre,preRng:rng(pre.map(p=>p.mo)),fl,
     flRng:rng(fl.filter(x=>x&&x.n<ev[ev.length-1].n).map(x=>x.loMo)),relRng:rng(fl.filter(x=>x&&x.rel&&x.n<ev[ev.length-1].n).map(x=>x.relMo)),built:nowMs()};}
 
