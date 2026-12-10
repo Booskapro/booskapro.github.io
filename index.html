@@ -541,6 +541,14 @@ a.dm-hot{position:relative}a.dm-hot:after{content:"";position:absolute;top:4px;r
 .dm-focus{outline:2px solid #F7931A;outline-offset:-2px;background:rgba(247,147,26,.14)!important;animation:dmf 1.2s ease 2}@keyframes dmf{50%{background:rgba(247,147,26,.32)}}
 
 .ic-paths{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px}.ic-paths>div{display:grid;grid-template-columns:1.3fr 1.2fr auto;gap:8px;padding:5px 0;border-top:1px dashed var(--line)}.ic-paths>div:first-of-type{border-top:0}.ic-paths b{color:var(--tx)}.ic-paths span{color:var(--mu)}
+
+@media(max-width:600px){.bt .tscroll{overflow:visible}.bt-t,.bt-t tbody{display:block;min-width:0}.bt-t thead{display:none}
+.bt-t tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+.bt-t td{border:0!important;padding:0!important;background:none!important;box-shadow:none!important}
+.bt-t td:first-child{grid-column:1/-1;font-size:16px}.bt-t td:not(:first-child)::before{content:attr(data-l);display:block;font-size:11px;color:var(--mu);font-weight:600;margin-bottom:2px;text-transform:uppercase;letter-spacing:.3px}
+.bt-t tr.bt-now{border-color:var(--ye);background:rgba(250,204,21,.07)}}
+.sgx.snapw{grid-template-columns:400px 1fr!important;gap:36px!important;padding:32px!important}.sgx.snapw .sgr{max-width:none!important;margin:0!important}
+@media(max-width:600px){.bt-t td:last-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -1859,8 +1867,9 @@ function botTimeTable(cur){const mo=(a,b)=>(b-a)/DAY/30.44,f=x=>x.toFixed(1).rep
     <td><span class="lw">${usd(cur.p)}</span><br><span class="mu">${dstr(ct)}</span></td>
     <td>${ca?cell(ca,mo(ct,ca),ct):wait}</td>
     <td>${cc?cell(cc,mo(ct,cc),ct):`⏳ <span class="mu">${L("taariikh ahaan","history")}:</span><br><b>${dstr(ct+cl*30.44*DAY).replace(/^\d+ /,"")} – ${dstr(ct+ch*30.44*DAY).replace(/^\d+ /,"")}</b>`}</td></tr>`;
+  const HD=[L("Wareeg","Cycle"),"Top","Top → Low","Low","Low → ×1.20","Low → ×1.50 ✔"],dl=h=>h.replace(/<tr([^>]*)>([\s\S]*?)<\/tr>/g,(m,a,inner)=>{let i=0;return`<tr${a}>`+inner.replace(/<td>/g,()=>`<td data-l="${HD[i++]}">`)+`</tr>`;});
   return`<div class="bt"><p class="bt-h">${L("Waqtiyada wareeg kasta: top → low → xaqiijin","Timing of every cycle: top → low → confirmation")}</p><div class="tscroll">
-   <table class="bt-t"><thead><tr><th>${L("Wareeg","Cycle")}</th><th>Top</th><th>Top → Low</th><th>Low</th><th>Low → ×1.20</th><th>Low → ×1.50 ✔</th></tr></thead><tbody>${rows}${now}</tbody></table></div>
+   <table class="bt-t"><thead><tr><th>${L("Wareeg","Cycle")}</th><th>Top</th><th>Top → Low</th><th>Low</th><th>Low → ×1.20</th><th>Low → ×1.50 ✔</th></tr></thead><tbody>${dl(rows+now)}</tbody></table></div>
    <p class="cs">${L(`Wareegyadii hore: top → low = ${f(tl)}–${f(th)} bilood (${Math.round(tl*30.44)}–${Math.round(th*30.44)} maalmood) · low → xaqiijin buuxda (×1.50) = ${f(cl)}–${f(ch)} bilood (${Math.round(cl*30.44)}–${Math.round(ch*30.44)} maalmood). Bilaha waxaa laga tiriyaa maalinta dhacdada ilaa toddobaadka xiritaankiisu gaaro heerka.`,`Past cycles: top → low = ${f(tl)}–${f(th)} months (${Math.round(tl*30.44)}–${Math.round(th*30.44)} days) · low → full confirmation (×1.50) = ${f(cl)}–${f(ch)} months (${Math.round(cl*30.44)}–${Math.round(ch*30.44)} days). Counted from the day of the event to the weekly close that reached the level.`)}</p></div>`;}
 
 function renderHowClock(){const el=$("abClock");if(!el)return;
@@ -1998,11 +2007,18 @@ async function snapCard(card,btn){
   if(!window.htmlToImage){toast(L("Sawirka lama heli karo","Snapshot unavailable"));return;}
   btn&&(btn.disabled=true);const tk=isLight()?"light":"dark",LT=tk==="light";document.documentElement.classList.add("snapping");const prevTh=document.documentElement.getAttribute("data-theme");document.documentElement.setAttribute("data-theme",tk);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   let chK=null;try{const meta=snapMeta(card),cs=getComputedStyle(document.body);
-    const tmp=null,tgt=card;
+    let tmp=null;const tgt=card;
+    /* live price chart (lightweight-charts canvas) → swap in a real picture of it, html-to-image cannot copy it on phones */
+    const pw=(typeof PC!=="undefined"&&PC.W||[]).find(w=>card.contains(w.el));
+    if(pw){const host=pw.el.querySelector(".pw-chart"),im=new Image();pw.c.applyOptions({watermark:{visible:false}});im.src=pw.c.takeScreenshot().toDataURL("image/png");pw.c.applyOptions({watermark:{visible:true}});try{await im.decode();}catch(e){}
+      im.className="pw-shot";im.style.cssText="position:absolute;inset:0;width:100%;height:100%;z-index:0";host.parentNode.insertBefore(im,host);host.style.visibility="hidden";tmp={remove(){im.remove();host.style.visibility="";}};}
+    /* narrow text cards (phone): lay them out wider so the picture is not a thin strip */
+    const nar=!meta.clock&&!pw&&card.offsetWidth<600&&!card.querySelector("canvas");let oldW=null;
+    if(nar){oldW=card.style.cssText;const wide=card.classList.contains("sgx");card.style.width=wide?"1120px":"620px";card.style.maxWidth="none";if(wide)card.classList.add("snapw");await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
     const wk=!!card.querySelector("#chWeekly");chK=Object.keys(charts).find(k=>charts[k]&&charts[k].c&&card.contains(charts[k].c.chartElement&&charts[k].c.chartElement()));if(chK){const cv=await snapChartImage(card,meta,charts[chK],tk);await saveSnap(cv,card);return;}
     const png=meta.clock?await svgCanvas(declutterStr(spiralSVG({clean:true})),1500):await htmlToImage.toCanvas(tgt,{pixelRatio:Math.min(meta.clock?1.6:3,Math.sqrt(8e6/Math.max(1,card.offsetWidth*card.offsetHeight))),backgroundColor:meta.clock?null:getComputedStyle(card).backgroundColor,skipFonts:true,
-      filter:n=>!(n.classList&&SNAP_SKIP.some(k=>n.classList.contains(k)))&&!(n.id&&["clkLive","clkLeg","clkSeg2","clkList"].includes(n.id))&&!(n.tagName==="TABLE"&&card.classList.contains("cm"))});
-    if(tmp)tmp.remove();
+      filter:n=>!(n.classList&&(SNAP_SKIP.some(k=>n.classList.contains(k))||(pw&&n.classList.contains("pw-chart"))))&&!(n.id&&["clkLive","clkLeg","clkSeg2","clkList","sgUpd"].includes(n.id))&&!(n.tagName==="TABLE"&&card.classList.contains("cm"))});
+    if(tmp)tmp.remove();if(nar){card.style.cssText=oldW;card.classList.remove("snapw");}
     const tall=png.height/png.width>0.8,W=tall?1440:2400,H=tall?1800:1350,P=tall?80:112,F=cs.fontFamily;
     const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
     const g=x.createLinearGradient(0,H,W,0);if(LT){g.addColorStop(0,"#ffffff");g.addColorStop(.6,"#f6f8fb");g.addColorStop(1,"#e8eef6");}else{g.addColorStop(0,"#090d16");g.addColorStop(.55,"#0d1626");g.addColorStop(1,"#14324c");}x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -2019,7 +2035,7 @@ async function snapCard(card,btn){
     const top=hy+hs*0.75,foot=tall?150:170,aw=W-2*P,ah=H-top-foot,sc=Math.min(aw/png.width,ah/png.height),dw=png.width*sc,dh=png.height*sc,rx=(W-dw)/2,ry=top+(ah-dh)/2,r=40;
     const rr=(a,b,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);};
     if(meta.clock){x.drawImage(png,rx,ry,dw,dh);}else{x.save();rr(rx,ry,dw,dh,r);x.clip();x.drawImage(png,rx,ry,dw,dh);x.restore();
-    if(!card.querySelector("canvas")){x.save();x.globalAlpha=.07;x.fillStyle=LT?"#0f172a":"#ffffff";x.textAlign="center";x.textBaseline="middle";let wf=Math.min(dw*.11,110);x.font=`800 ${wf}px ${F}`;while(x.measureText("Booska Cycle Clock").width>dw*.8&&wf>20){wf-=4;x.font=`800 ${wf}px ${F}`;}x.fillText("Booska Cycle Clock",rx+dw/2,ry+dh/2);x.restore();}
+    if(false){x.save();x.globalAlpha=.07;x.fillStyle=LT?"#0f172a":"#ffffff";x.textAlign="center";x.textBaseline="middle";let wf=Math.min(dw*.11,110);x.font=`800 ${wf}px ${F}`;while(x.measureText("Booska Cycle Clock").width>dw*.8&&wf>20){wf-=4;x.font=`800 ${wf}px ${F}`;}x.fillText("Booska Cycle Clock",rx+dw/2,ry+dh/2);x.restore();}
     x.strokeStyle=LT?"rgba(15,23,42,.10)":"rgba(255,255,255,.08)";x.lineWidth=3;rr(rx,ry,dw,dh,r);x.stroke();}
     // footer
     const fy=H-foot/2+10;x.strokeStyle=LT?"rgba(15,23,42,.12)":"rgba(255,255,255,.10)";x.lineWidth=2;x.beginPath();x.moveTo(P,H-foot+20);x.lineTo(W-P,H-foot+20);x.stroke();
