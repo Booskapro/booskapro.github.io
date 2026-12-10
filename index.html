@@ -549,6 +549,7 @@ a.dm-hot{position:relative}a.dm-hot:after{content:"";position:absolute;top:4px;r
 .bt-t tr.bt-now{border-color:var(--ye);background:rgba(250,204,21,.07)}}
 .sgx.snapw{grid-template-columns:400px 1fr!important;gap:36px!important;padding:32px!important}.sgx.snapw .sgr{max-width:none!important;margin:0!important}
 @media(max-width:600px){.bt-t td:last-child{grid-column:1/-1}}
+.zbar button.on{background:var(--or)!important;color:#111!important;border-color:var(--or)!important}
 </style>
 </head>
 <body>
@@ -2373,8 +2374,10 @@ function baseOpts(){return{autoSize:true,watermark:{visible:true,text:"Booska Cy
 /* zoom buttons (+ − ⟲) for every chart, and a linear scale never goes below $0 */
 const noNeg=o=>{const r=o();if(r&&r.priceRange&&r.priceRange.minValue<0)r.priceRange.minValue=0;return r;};
 function addZoom(c,el,reset){if(!el||el.querySelector(".zbar"))return;const z=document.createElement("div");z.className="zbar";
-  z.innerHTML='<button data-z="in" aria-label="zoom in">+</button><button data-z="out" aria-label="zoom out">−</button><button data-z="0" aria-label="reset">⟲</button>';
-  z.onclick=e=>{const k=e.target.dataset.z;if(!k)return;const ts=c.timeScale();if(k==="0"){reset?reset():ts.fitContent();return;}
+  z.innerHTML='<button data-z="in" aria-label="zoom in">+</button><button data-z="out" aria-label="zoom out">−</button><button data-z="v" aria-label="move up / down">↕</button><button data-z="0" aria-label="reset">⟲</button>';
+  const vOn=on=>{c.applyOptions({handleScroll:{vertTouchDrag:on}});try{c.priceScale("right").applyOptions({autoScale:!on});}catch(e){}z.querySelector('[data-z="v"]').classList.toggle("on",on);el.classList.toggle("vpan",on);};
+  z.onclick=e=>{const k=e.target.dataset.z;if(!k)return;const ts=c.timeScale();if(k==="v"){vOn(!el.classList.contains("vpan"));if(el.classList.contains("vpan"))toast(L("Hadda chart-ka kor iyo hoos u jiid ↕ · ⟲ si aad u celiso","Now drag the chart up and down ↕ · ⟲ to reset"));return;}
+    if(k==="0"){vOn(false);reset?reset():ts.fitContent();return;}
     const r=ts.getVisibleLogicalRange();if(!r)return;const w=r.to-r.from,f=k==="in"?0.3:-0.45;ts.setVisibleLogicalRange({from:r.from+w*f,to:r.to});};
   el.appendChild(z);}
 /* one professional style for every horizontal line on every chart: thin dashed line, colour carried by the axis label */
@@ -2409,7 +2412,7 @@ function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{..
   const cs=c.addCandlestickSeries({upColor:"#26a69a",downColor:"#ef5350",borderVisible:false,wickUpColor:"#26a69a",wickDownColor:"#ef5350",priceLineColor:"#F7931A",priceLineWidth:1,priceLineStyle:2,title:L("Hadda","Now"),autoscaleInfoProvider:noNeg});
   const td=trendSeriesData(Date.UTC(2010,6,12),F.bot+120*DAY);tr.setData(td);fl.setData(td.map(p=>({time:p.time,value:p.value*M.floorR})));
   cs.setData(S.weekly.map(r=>({time:toT(r.t),open:r.o,high:r.h,low:r.l,close:r.c})));cs.setMarkers(eventMarkers());
-  const rbLine=c.addLineSeries({color:isLight()?"#111827":"#ffffff",lineWidth:2.5,priceLineVisible:false,lastValueVisible:true,title:L("Hadda","Now"),autoscaleInfoProvider:o=>{const r=noNeg(o);if(r&&r.priceRange)r.priceRange.maxValue*=($("chWeekly").clientWidth<560?2.6:2.2);return r;}}); /* room above the highest top so its label sits above the rainbow */
+  const rbLine=c.addLineSeries({color:isLight()?"#111827":"#ffffff",lineWidth:2.5,priceLineVisible:false,lastValueVisible:true,title:L("Hadda","Now"),autoscaleInfoProvider:o=>{const r=noNeg(o);if(r&&r.priceRange)r.priceRange.maxValue*=($("chWeekly").clientWidth<560?1.7:1.9);return r;}}); /* room above the highest top so its label sits above the rainbow */
   rbLine.setData(S.weekly.map(r=>({time:toT(r.t),value:r.c})));
   const ev=eventMarkers(),fm=[{time:toT(monday(F.h5)),position:"belowBar",color:cssv("--or"),shape:"circle",text:"~H5"},{time:toT(monday(F.top)),position:"aboveBar",color:cssv("--rd"),shape:"arrowDown",text:"~Top"},{time:toT(monday(F.bot)),position:"belowBar",color:cssv("--gr"),shape:"arrowUp",text:"~Low"}].sort((a,b)=>a.time-b.time);
   // price lines: thin, quiet, dashed – the colour lives in the axis label (professional, like TradingView/Glassnode)
@@ -2422,7 +2425,7 @@ function mkWeekly(){if(charts.wk)return;const c=LW.createChart($("chWeekly"),{..
     $("rbLeg").innerHTML=on?RBL.map(([c2,t2])=>`<span><i style="background:${c2}"></i>${t2}</span>`).join(""):"";
     const mk=eventMarkers().filter(m=>!/^H\d/.test(m.text)).map(m=>({...m,color:/^Top/.test(m.text)?"#f87171":(isLight()?"#15803d":"#86efac")}));
     const sub=$("chWeekly").closest(".card").querySelector(".ch .cs");if(sub)sub.textContent=on?L("Midab kasta = heer qiime marka loo eego qaacidada · sagxad → trend × 2","Each colour = a price level from the formula · floor → trend × 2"):t("t_wk_s");
-    curMk=on?mk:[];rbLine.setMarkers([]);try{c.priceScale("right").applyOptions({scaleMargins:{top:on?($("chWeekly").clientWidth<560?.30:.24):.06,bottom:.04}});}catch(e){}apply();setTimeout(()=>charts.wk&&charts.wk.drawLbl&&charts.wk.drawLbl(),60);try{localStorage.setItem("booska_wkt",WKT);}catch(e){}};
+    curMk=on?mk:[];rbLine.setMarkers([]);try{c.priceScale("right").applyOptions({scaleMargins:{top:on?($("chWeekly").clientWidth<560?.16:.18):.06,bottom:.04}});}catch(e){}apply();setTimeout(()=>charts.wk&&charts.wk.drawLbl&&charts.wk.drawLbl(),60);try{localStorage.setItem("booska_wkt",WKT);}catch(e){}};
   $("wkType").onclick=e=>{const w=e.target.closest("button");if(!w)return;WKT=w.dataset.w;setType();};
   const apply=()=>{const o=WKL,on=rbOn();tr.applyOptions({visible:o.tr&&!on});fl.applyOptions({visible:o.fl&&!on});
     for(const[k,p,col,tt,st]of PL){if(o[k]&&!lines[k])lines[k]=cs.createPriceLine({price:p,color:col+"99",lineWidth:1,lineStyle:st,axisLabelVisible:true,axisLabelColor:col,axisLabelTextColor:"#0b1220",title:tt});if(!o[k]&&lines[k]){cs.removePriceLine(lines[k]);delete lines[k];}}
