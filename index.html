@@ -588,6 +588,19 @@ a.dm-hot{position:relative}a.dm-hot:after{content:"";position:absolute;top:4px;r
 .bm2-step.cur{background:color-mix(in srgb,#F7931A 9%,var(--card));border:1px solid color-mix(in srgb,#F7931A 45%,transparent);border-radius:14px;padding-left:12px;margin-left:-12px;margin-right:0}
 .bm2-sv{flex:1}.bm2-sv b{display:block;font-size:19px;font-weight:800;margin-top:1px}
 .bm2-step>span{font-size:12px;text-align:right;line-height:1.35}.bm2-step>span.w{color:#ea580c;font-weight:700}.bm2-step>span.ok{color:var(--gr);font-weight:700}.bm2-step>span.mu{color:var(--mu)}
+
+/* stepper v3: plain dots (no 1 / 2), the price is a glowing ring */
+.bm2-pt{position:absolute;top:10px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--card);border:3px solid #64748b;z-index:1}
+.bm2-pt.ok{background:#16a34a;border-color:#16a34a}.bm2-pt.hit{border-color:#F7931A}
+.bm2-me{position:absolute;top:5px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;border:5px solid #F7931A;box-shadow:0 0 0 6px rgba(247,147,26,.25);z-index:2}
+#botMeter.snapw .bm2-pt{top:9px;width:16px;height:16px;margin-left:-8px}
+/* phones: clock + price side by side, bottom card keeps the wide stepper */
+@media(max-width:700px){.hero3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"clock price"!important;gap:10px!important;align-items:stretch}
+ #clockCard{padding:8px!important}#clockCard .snapbtn,#priceCard>.snapbtn{transform:scale(.8);transform-origin:bottom right}
+ html:not(.snapping) #priceCard{padding:12px!important}html:not(.snapping) #priceCard .pw-p{font-size:26px!important}html:not(.snapping) #priceCard .pw-c{font-size:12px!important}html:not(.snapping) #priceCard .pw-c .abs{display:none}
+ html:not(.snapping) #priceCard .pw-hl,html:not(.snapping) #priceCard .pw-r,html:not(.snapping) #priceCard .pw-ty,html:not(.snapping) #priceCard .pw-n,html:not(.snapping) #priceCard .pw-hi,html:not(.snapping) #priceCard .pw-lo{display:none!important}}
+@media(max-width:600px){#botMeter:not(.snapw) .bm2-m{display:none!important}#botMeter:not(.snapw) .bm2-top{display:flex!important;flex-wrap:nowrap}#botMeter:not(.snapw) .bm2-trk,#botMeter:not(.snapw) .bm2-lab{display:block!important}#botMeter:not(.snapw) .bm2-info{display:grid!important}
+ #botMeter:not(.snapw) .bm2-r{align-items:flex-end!important;text-align:right!important}#botMeter:not(.snapw) .bm2-r .bm-badge{font-size:10px;padding:4px 9px;white-space:nowrap}#botMeter:not(.snapw) .bm2-p{font-size:34px}#botMeter:not(.snapw) .bm2-top .bm2-s{font-size:12px}}
 </style>
 </head>
 <body>
@@ -1885,8 +1898,8 @@ function renderBotMeter(){const el=$("botMeter");if(!el)return;
     return`<div class="bm2-top"><div><div class="bm2-k">${L("Qiimaha hadda","Price now")}</div><div class="bm2-p">${usd(p)}</div><div class="bm2-s">${pct(up)} ${L("Low-ka kadib","since the low")} · ${months.toFixed(0)} ${L("bil top-ka kadib","mo after the top")} ${okT?"✓":"⏳"}</div></div>
       <div class="bm2-r"><span class="bm-badge" style="--c:${B[2]}">● ${B[1]}</span><div class="bm2-s">${L("Kalsooni","Confidence")} <b>${conf}/10</b></div></div></div>
     <div class="bm2-trk"><div class="bm2-rail"></div><div class="bm2-fill" style="width:${s2?100:pp}%"></div>
-      <span class="bm2-at" style="left:0">${dot(true,"")}</span><span class="bm2-at" style="left:${m1}%">${dot(s1,1,!s1)}</span><span class="bm2-at" style="left:100%">${dot(s2,2,s1&&!s2)}</span>
-      ${s2?"":`<span class="bm2-now" style="left:${pp}%"></span><span class="bm2-tag" style="${pp>72?"left:auto;right:-14px;transform:none":pp<28?"left:-14px;transform:none":"left:"+tg+"%"}">${L("Hadda","Now")} ${usd(p)}</span>`}</div>
+      <i class="bm2-pt ok" style="left:0"></i><i class="bm2-pt${s1?" ok":p>=c1?" hit":""}" style="left:${m1}%"></i><i class="bm2-pt${s2?" ok":p>=c2?" hit":""}" style="left:100%"></i>
+      ${s2?"":`<i class="bm2-me" style="left:${pp}%"></i><span class="bm2-tag" style="${pp>72?"left:auto;right:-14px;transform:none":pp<28?"left:-14px;transform:none":"left:"+tg+"%"}">${L("Hadda","Now")} ${usd(p)}</span>`}</div>
     <div class="bm2-lab"><div><div class="bm2-k">Low</div><b style="color:var(--gr)">${usd(lo)}</b><span>${dstr(evT(bot))}</span></div>
       <div class="c" style="left:${m1}%"><div class="bm2-k">${L("Heerka","Level")} 1 · ×1.20</div><b>${usd(c1)}</b><span class="${s1?"ok":"w"}">${s1?L("✓ la gaaray","✓ reached"):"⏳ weekly close "+cls}</span></div>
       <div class="r"><div class="bm2-k">${L("Heerka","Level")} 2 · ×1.50</div><b>${usd(c2)}</b><span class="${s2?"ok":""}">${s2?L("✓ la gaaray","✓ reached"):pct((c2/p-1)*100)+" "+L("ka dhiman","to go")}</span></div></div>
@@ -2066,13 +2079,13 @@ async function snapCard(card,btn){
     let tmp=null;const tgt=card;
     /* live price chart (lightweight-charts canvas) → swap in a real picture of it, html-to-image cannot copy it on phones */
     const pw=(typeof PC!=="undefined"&&PC.W||[]).find(w=>card.contains(w.el));
+    /* narrow text cards (phone): lay them out wider so the picture is not a thin strip */
+    const pw0=(typeof PC!=="undefined"&&PC.W||[]).find(w=>card.contains(w.el));const nar=!meta.clock&&card.offsetWidth<600&&(pw0||!card.querySelector("canvas"));let oldW=null;
+    if(nar){oldW=card.style.cssText;const wide=card.classList.contains("sgx")||card.id==="btCard"||card.id==="botMeter";card.style.width=(card.id==="btCard"||card.id==="botMeter")?"1180px":wide?"1120px":"620px";card.style.maxWidth="none";if(wide)card.classList.add("snapw");await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));if(pw0)await new Promise(r=>setTimeout(r,180));}
     let pwShot=null;
     if(pw){const host=pw.el.querySelector(".pw-chart"),cr=card.getBoundingClientRect(),hr=host.getBoundingClientRect();pw.c.applyOptions({watermark:{visible:false}});
       pwShot={cv:pw.c.takeScreenshot(),x:hr.left-cr.left,y:hr.top-cr.top,w:hr.width,h:hr.height,cw:card.offsetWidth};pw.c.applyOptions({watermark:{visible:true}});
       host.style.visibility="hidden";tmp={remove(){host.style.visibility="";}};}
-    /* narrow text cards (phone): lay them out wider so the picture is not a thin strip */
-    const nar=!meta.clock&&!pw&&card.offsetWidth<600&&!card.querySelector("canvas");let oldW=null;
-    if(nar){oldW=card.style.cssText;const wide=card.classList.contains("sgx")||card.id==="btCard"||card.id==="botMeter";card.style.width=(card.id==="btCard"||card.id==="botMeter")?"1180px":wide?"1120px":"620px";card.style.maxWidth="none";if(wide)card.classList.add("snapw");await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
     const wk=!!card.querySelector("#chWeekly");chK=Object.keys(charts).find(k=>charts[k]&&charts[k].c&&card.contains(charts[k].c.chartElement&&charts[k].c.chartElement()));if(chK){const cv=await snapChartImage(card,meta,charts[chK],tk);await saveSnap(cv,card);return;}
     const png=meta.clock?await svgCanvas(declutterStr(spiralSVG({clean:true})),1500):await htmlToImage.toCanvas(tgt,{pixelRatio:Math.min(meta.clock?1.6:3,Math.sqrt(8e6/Math.max(1,card.offsetWidth*card.offsetHeight))),backgroundColor:meta.clock?null:getComputedStyle(card).backgroundColor,skipFonts:true,
       filter:n=>!(n.classList&&(SNAP_SKIP.some(k=>n.classList.contains(k))||(pw&&n.classList.contains("pw-chart"))||(pw&&n.classList.contains("dot"))))&&!(n.id&&["clkLive","clkLeg","clkSeg2","clkList","sgUpd"].includes(n.id))&&!(n.tagName==="TABLE"&&card.classList.contains("cm"))});
