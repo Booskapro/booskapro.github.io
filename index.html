@@ -542,14 +542,14 @@ a.dm-hot{position:relative}a.dm-hot:after{content:"";position:absolute;top:4px;r
 
 .ic-paths{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px}.ic-paths>div{display:grid;grid-template-columns:1.3fr 1.2fr auto;gap:8px;padding:5px 0;border-top:1px dashed var(--line)}.ic-paths>div:first-of-type{border-top:0}.ic-paths b{color:var(--tx)}.ic-paths span{color:var(--mu)}
 
-@media(max-width:600px){.bt .tscroll{overflow:visible}.bt-t,.bt-t tbody{display:block;min-width:0}.bt-t thead{display:none}
-.bt-t tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
-.bt-t td{border:0!important;padding:0!important;background:none!important;box-shadow:none!important}
-.bt-t td:first-child{grid-column:1/-1;font-size:16px}.bt-t td:not(:first-child)::before{content:attr(data-l);display:block;font-size:11px;color:var(--mu);font-weight:600;margin-bottom:2px;text-transform:uppercase;letter-spacing:.3px}
-.bt-t tr.bt-now{border-color:var(--ye);background:rgba(250,204,21,.07)}}
-.sgx.snapw{grid-template-columns:400px 1fr!important;gap:36px!important;padding:32px!important}.sgx.snapw .sgr{max-width:none!important;margin:0!important}
-@media(max-width:600px){.bt-t td:last-child{grid-column:1/-1}}
+@media(max-width:600px){#btCard:not(.snapw) .tscroll{overflow:visible}#btCard:not(.snapw) .bt-t,#btCard:not(.snapw) .bt-t tbody{display:block;min-width:0}#btCard:not(.snapw) .bt-t thead{display:none}
+#btCard:not(.snapw) .bt-t tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+#btCard:not(.snapw) .bt-t td{border:0!important;padding:0!important;background:none!important;box-shadow:none!important;font-size:12.5px}
+#btCard:not(.snapw) .bt-t td:first-child{grid-column:1/-1;font-size:16px}#btCard:not(.snapw) .bt-t td:not(:first-child)::before{content:attr(data-l);display:block;font-size:11px;color:var(--mu);font-weight:600;margin-bottom:2px;text-transform:uppercase;letter-spacing:.3px}
+#btCard:not(.snapw) .bt-t td:last-child{grid-column:1/-1}#btCard:not(.snapw) .bt-t tr.bt-now{border-color:var(--ye);background:rgba(250,204,21,.07)}}
 .zbar button.on{background:var(--or)!important;color:#111!important;border-color:var(--or)!important}
+#btCard.snapw{padding:34px 40px!important}#btCard.snapw .bt-t{font-size:15px;min-width:0}#btCard.snapw .bt-t td,#btCard.snapw .bt-t th{padding:12px 12px}#btCard .bt-h{margin-bottom:10px}
+#btCard .bt{border-top:0!important;margin-top:0!important;padding-top:0!important}#btCard.snapw .bt-h{display:none}
 </style>
 </head>
 <body>
@@ -583,6 +583,7 @@ a.dm-hot{position:relative}a.dm-hot:after{content:"";position:absolute;top:4px;r
     <div class="card frame pw" id="priceCard"></div>
   </div>
   <div class="card frame" id="botMeter" style="margin-top:16px"></div>
+  <div class="card frame" id="btCard" style="margin-top:16px"></div>
   <a class="card inv-mini" id="invMini" href="#maalgashi"></a>
   <div class="cds" id="cds"></div>
   <div class="card" style="margin-top:16px"><div class="ch"><div><p class="ct" data-t="tl_t">Jadwalka wareegyada</p><p class="cs" data-t="tl_s">–</p></div></div><div class="tline" id="tline"></div></div>
@@ -1844,8 +1845,8 @@ function renderBotMeter(){const el=$("botMeter");if(!el)return;
   <div class="bm-lab"><div><b style="color:var(--gr)">LOW ${usd(lo)}</b><span>${dstr(evT(bot))}${/median/i.test(bot.src||"")?" · Median ("+String(bot.src).replace(/^Median · /,"")+")":/coinbase|kraken|bitstamp/i.test(bot.src||"")?" · "+String(bot.src).split(" ")[0]:""}</span></div><div style="left:${m1}%"><b>◑ ${usd(c1)}</b><span>× 1.20</span></div><div class="r"><b style="color:var(--gr)">✔ ${usd(c2)}</b><span>× 1.50</span></div></div>
   <div class="bm-foot"><span>${goal?L(`Waxaa ka dhiman <b style="color:${B[2]}">${pct((need/p)*100)} (${usd(need)})</b> · toddobaadku wuxuu xirmayaa ${dstr(nextClose)} 23:59 UTC`,`<b style="color:${B[2]}">${pct((need/p)*100)} (${usd(need)})</b> to go · the week closes ${dstr(nextClose)} 23:59 UTC`):L("✔ Bottom-ka wareeggan waa la xaqiijiyay","✔ This cycle's bottom is confirmed")}</span>
     <span>${L("Kalsooni","Confidence")} <b>${conf}/10</b> · ${okT?"✔":"⏳"} ${L(`${months.toFixed(1)} bilood top-ka kadib (≥ 11.5)`,`${months.toFixed(1)} months after the top (≥ 11.5)`)}</span></div>
-  ${botTimeTable(bot)}
-  <p class="cs" style="margin-top:6px">${L("Xog taariikhi ah (3 wareeg) · ma aha talo maaliyadeed","Historical pattern (3 cycles) · not financial advice")}</p>`;}
+`;
+  const bc=$("btCard");if(bc){const tt=botTimeTable(bot);bc.style.display=tt?"":"none";bc.innerHTML=tt.replace('<p class="bt-h">','<p class="ct bt-h">')+`<p class="cs" style="margin-top:6px">${L("Xog taariikhi ah (3 wareeg) · ma aha talo maaliyadeed","Historical pattern (3 cycles) · not financial advice")}</p>`;}}
 /* how many months each bottom needed until it was confirmed (first weekly close ≥ Low×1.20 and ≥ Low×1.50) – all from the weekly candles */
 function confWeek(b,k){const t0=monday(evT(b));for(const w of S.weekly){if(w.t<t0)continue;if(w.t+7*DAY>nowMs())break;if(w.c>=b.p*k)return w.t+6*DAY;}return null;}
 function botTimeTable(cur){const mo=(a,b)=>(b-a)/DAY/30.44,f=x=>x.toFixed(1).replace(/\.0$/,""),bil=L("bil","mo"),dd=(a,b)=>`<span class="bt-d">${nf(Math.round((b-a)/DAY))} ${L("maalmood","days")}</span>`;
@@ -1887,6 +1888,8 @@ function snapMeta(card){const txt=q=>{const n=card.querySelector(q);return n?n.t
   if(card.id==="clockCard"||card.classList.contains("cm")){const b=curBlock(),n=Math.floor(b/HALVING_BLOCKS),h=(b-n*HALVING_BLOCKS)/HALVING_BLOCKS*24,[ph,col]=phaseOf(h,true);
     return{tag:`Block ${nf(b)} · ${L("hadda","now")}`,head:[[L("Saacadda Wareegga Bitcoin","Bitcoin Cycle Clock"),null]],clock:true};}
   if(card.querySelector("#chWeekly"))return{tag:`BTC / USD · ${L("toddobaadle","weekly")}`,head:WKT==="rb"?[[L("Bitcoin · ","Bitcoin · "),null],[L("Sagxadda ilaa Trend-ka","floor to trend"),"var(--or)"]]:[[L("Qiimaha Bitcoin · ","Bitcoin price · "),null],[L("toddobaadle","weekly"),"var(--or)"]]};
+  if(card.id==="btCard"){const n=Math.floor(curBlock()/HALVING_BLOCKS),E=cycleEvents(n),y=E.bot?new Date(evT(E.bot)).getUTCFullYear():"";return{tag:`Bottom · ${L("wareegga","cycle")} ${y}`,head:[[L("Waqtiyada wareeg kasta","Timing of every cycle"),null]]};}
+  if(card.id==="botMeter")return{tag:`BTC / USD · ${L("hadda","now")}`,head:[[L("Bottom-ka wareeggan","This cycle's bottom"),null]]};
   if(card.id==="priceCard")return{tag:`BTC / USD · ${L("hadda","now")}`,head:[[L("Qiimaha Bitcoin","Bitcoin price"),null]]};
   if(card.classList.contains("cd")){const bs=card.querySelectorAll(".cdh .bd"),c=getComputedStyle(card).getPropertyValue("--c").trim();
     return{tag:L("Wareegga Bitcoin · saadaal","Bitcoin cycle · forecast"),head:[[(bs[0]?bs[0].textContent.trim():"")+": ",c||null],[txt(".cdd"),null]]};}
@@ -2014,8 +2017,8 @@ async function snapCard(card,btn){
     if(pw){const host=pw.el.querySelector(".pw-chart"),im=new Image();pw.c.applyOptions({watermark:{visible:false}});im.src=pw.c.takeScreenshot().toDataURL("image/png");pw.c.applyOptions({watermark:{visible:true}});try{await im.decode();}catch(e){}
       im.className="pw-shot";im.style.cssText="position:absolute;inset:0;width:100%;height:100%;z-index:0";host.parentNode.insertBefore(im,host);host.style.visibility="hidden";tmp={remove(){im.remove();host.style.visibility="";}};}
     /* narrow text cards (phone): lay them out wider so the picture is not a thin strip */
-    const nar=!meta.clock&&!pw&&card.offsetWidth<600&&!card.querySelector("canvas");let oldW=null;
-    if(nar){oldW=card.style.cssText;const wide=card.classList.contains("sgx");card.style.width=wide?"1120px":"620px";card.style.maxWidth="none";if(wide)card.classList.add("snapw");await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
+    const nar=!meta.clock&&!pw&&card.id!=="botMeter"&&card.offsetWidth<600&&!card.querySelector("canvas");let oldW=null;
+    if(nar){oldW=card.style.cssText;const wide=card.classList.contains("sgx")||card.id==="btCard";card.style.width=card.id==="btCard"?"1180px":wide?"1120px":"620px";card.style.maxWidth="none";if(wide)card.classList.add("snapw");await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
     const wk=!!card.querySelector("#chWeekly");chK=Object.keys(charts).find(k=>charts[k]&&charts[k].c&&card.contains(charts[k].c.chartElement&&charts[k].c.chartElement()));if(chK){const cv=await snapChartImage(card,meta,charts[chK],tk);await saveSnap(cv,card);return;}
     const png=meta.clock?await svgCanvas(declutterStr(spiralSVG({clean:true})),1500):await htmlToImage.toCanvas(tgt,{pixelRatio:Math.min(meta.clock?1.6:3,Math.sqrt(8e6/Math.max(1,card.offsetWidth*card.offsetHeight))),backgroundColor:meta.clock?null:getComputedStyle(card).backgroundColor,skipFonts:true,
       filter:n=>!(n.classList&&(SNAP_SKIP.some(k=>n.classList.contains(k))||(pw&&n.classList.contains("pw-chart"))))&&!(n.id&&["clkLive","clkLeg","clkSeg2","clkList","sgUpd"].includes(n.id))&&!(n.tagName==="TABLE"&&card.classList.contains("cm"))});
