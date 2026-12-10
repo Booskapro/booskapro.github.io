@@ -574,6 +574,20 @@ a.dm-hot{position:relative}a.dm-hot:after{content:"";position:absolute;top:4px;r
 .bm2-src{font-size:11.5px;color:var(--mu);margin:12px 0 0}
 @media(max-width:600px){#botMeter{padding:20px 18px}#botMeter:not(.snapw) .bm2-r{align-items:flex-start;text-align:left}.bm2-p{font-size:38px}.bm2-info{grid-template-columns:1fr}.bm2-lab b{font-size:16px}.bm2-lab .bm2-k{font-size:9.5px;letter-spacing:.8px}.bm2-lab span{font-size:11px}.bm2-lab{height:66px}.bm2-trk{margin:58px 12px 0}}
 #botMeter.snapw{padding:40px 44px!important}#botMeter.snapw .bm2-p{font-size:64px}#botMeter.snapw .bm2-info{grid-template-columns:1.8fr 1fr}#botMeter.snapw .bm2-lab b{font-size:24px}#botMeter.snapw .bm2-lab{height:84px}#botMeter.snapw .bm2-lab .bm2-k{font-size:12px;letter-spacing:1.6px}#botMeter.snapw .bm2-lab span{font-size:13px}
+
+/* bottom meter – phone layout (vertical steps); the downloaded picture keeps the wide stepper */
+.bm2-m{display:none}
+@media(max-width:600px){#botMeter:not(.snapw) .bm2-top,#botMeter:not(.snapw) .bm2-trk,#botMeter:not(.snapw) .bm2-lab,#botMeter:not(.snapw) .bm2-info{display:none}#botMeter:not(.snapw) .bm2-m{display:block}}
+.bm2-mh{display:flex;justify-content:space-between;align-items:center;gap:10px}.bm2-mh>b{font-size:16.5px;font-weight:800;white-space:nowrap}.bm2-mh .bm-badge{font-size:10.5px;padding:4px 10px;white-space:nowrap}
+.bm2-ms{font-size:12.5px;color:var(--mu);margin-top:5px}.bm2-ms b{color:var(--tx)}
+.bm2-steps{position:relative;margin-top:16px;padding-left:2px}
+.bm2-steps:before{content:"";position:absolute;left:14px;top:20px;bottom:24px;width:3px;border-radius:2px;background:var(--line)}
+.bm2-step{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 0;margin-bottom:8px}
+.bm2-step .bm2-dot{position:relative;z-index:1;flex:0 0 auto}
+.bm2-step.done:not(:last-child):after{content:"";position:absolute;left:12px;top:38px;height:calc(100% - 20px);width:3px;background:#16a34a;border-radius:2px}
+.bm2-step.cur{background:color-mix(in srgb,#F7931A 9%,var(--card));border:1px solid color-mix(in srgb,#F7931A 45%,transparent);border-radius:14px;padding-left:12px;margin-left:-12px;margin-right:0}
+.bm2-sv{flex:1}.bm2-sv b{display:block;font-size:19px;font-weight:800;margin-top:1px}
+.bm2-step>span{font-size:12px;text-align:right;line-height:1.35}.bm2-step>span.w{color:#ea580c;font-weight:700}.bm2-step>span.ok{color:var(--gr);font-weight:700}.bm2-step>span.mu{color:var(--mu)}
 </style>
 </head>
 <body>
@@ -1877,6 +1891,11 @@ function renderBotMeter(){const el=$("botMeter");if(!el)return;
       <div class="c" style="left:${m1}%"><div class="bm2-k">${L("Heerka","Level")} 1 · ×1.20</div><b>${usd(c1)}</b><span class="${s1?"ok":"w"}">${s1?L("✓ la gaaray","✓ reached"):"⏳ weekly close "+cls}</span></div>
       <div class="r"><div class="bm2-k">${L("Heerka","Level")} 2 · ×1.50</div><b>${usd(c2)}</b><span class="${s2?"ok":""}">${s2?L("✓ la gaaray","✓ reached"):pct((c2/p-1)*100)+" "+L("ka dhiman","to go")}</span></div></div>
     <div class="bm2-info"><div class="bm2-msg">${msg}</div><div class="bm2-st"><div><span>${L("Low-ka kadib","Since the low")}</span><b>${pct(up)}</b></div><div><span>${pct(dd,0)} ATH-ka</span><b>${usd(S.ath||E.top.p)}</b></div></div></div>
+    <div class="bm2-m"><div class="bm2-mh"><b>${L("Bottom-ka wareeggan","This cycle's bottom")}</b><span class="bm-badge" style="--c:${B[2]}">● ${stage===0?L("LA TUHUNSAN","SUSPECTED"):B[1]}</span></div>
+      <div class="bm2-ms">${L("Hadda","Now")} <b>${usd(p)}</b> · ${L("Kalsooni","Confidence")} <b>${conf}/10</b> · ${months.toFixed(0)} ${L("bil top-ka kadib","mo after the top")} ${okT?"✓":"⏳"}</div>
+      <div class="bm2-steps">${[[true,"✓","Low",usd(lo),dstr(evT(bot)),"",true],[s1,"1",L("Heerka","Level")+" 1 · ×1.20",usd(c1),"",c1,!s1],[s2,"2",L("Heerka","Level")+" 2 · ×1.50",usd(c2),"",c2,s1&&!s2]].map(([ok,num,k,v,d,lv,cur],i)=>{
+        const st=i===0?`<span class="mu">${d}</span>`:ok?`<span class="ok">${L("✓ la gaaray","✓ reached")}</span>`:cur?(p>=lv?`<span class="w">${L("Qiimaha ✓","Price ✓")}<br>⏳ close ${cls}</span>`:`<span class="w">${pct((lv/p-1)*100)} ${L("ka dhiman","to go")}<br>⏳ close ${cls}</span>`):`<span class="mu">${pct((lv/p-1)*100)} ${L("ka dhiman","to go")}</span>`;
+        return`<div class="bm2-step${cur&&!ok&&i?" cur":""}${ok?" done":""}"><i class="bm2-dot${ok?" ok":cur&&i?" cur":""}">${ok?"✓":num}</i><div class="bm2-sv"><div class="bm2-k">${k}</div><b${i===0?' style="color:var(--gr)"':""}>${v}</b></div>${st}</div>`;}).join("")}</div></div>
     <p class="bm2-src">${L("Xaqiijin: toddobaad ku xirma qiime ka sarreeya Low × 1.20 → × 1.50","Confirmation: a weekly close above Low × 1.20 → × 1.50")}${/median/i.test(bot.src||"")?" · Median ("+String(bot.src).replace(/^Median · /,"")+")":""}</p>`;})()}
 `;
   const bc=$("btCard");if(bc){const tt=botTimeTable(bot);bc.style.display=tt?"":"none";bc.innerHTML=tt.replace('<p class="bt-h">','<p class="ct bt-h">')+`<p class="cs" style="margin-top:6px">${L("Xog taariikhi ah (3 wareeg) · ma aha talo maaliyadeed","Historical pattern (3 cycles) · not financial advice")}</p>`;}}
