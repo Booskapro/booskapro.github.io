@@ -601,6 +601,42 @@ a.dm-hot{position:relative}a.dm-hot:after{content:"";position:absolute;top:4px;r
  html:not(.snapping) #priceCard .pw-hl,html:not(.snapping) #priceCard .pw-r,html:not(.snapping) #priceCard .pw-ty,html:not(.snapping) #priceCard .pw-n,html:not(.snapping) #priceCard .pw-hi,html:not(.snapping) #priceCard .pw-lo{display:none!important}}
 @media(max-width:600px){#botMeter:not(.snapw) .bm2-m{display:none!important}#botMeter:not(.snapw) .bm2-top{display:flex!important;flex-wrap:nowrap}#botMeter:not(.snapw) .bm2-trk,#botMeter:not(.snapw) .bm2-lab{display:block!important}#botMeter:not(.snapw) .bm2-info{display:grid!important}
  #botMeter:not(.snapw) .bm2-r{align-items:flex-end!important;text-align:right!important}#botMeter:not(.snapw) .bm2-r .bm-badge{font-size:10px;padding:4px 9px;white-space:nowrap}#botMeter:not(.snapw) .bm2-p{font-size:34px}#botMeter:not(.snapw) .bm2-top .bm2-s{font-size:12px}}
+
+/* ===== phone home v2 (pr_1) – desktop untouched ===== */
+#mHome,.mtab{display:none}
+@media(max-width:700px){
+ #p-saacadda #mHome{display:block}
+ #p-saacadda .strip,#p-saacadda .hero3{display:none!important}
+ #botMeter:not(.mshow){display:none!important}
+ body{padding-bottom:96px}
+ .mtab{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));height:64px;z-index:60;border-radius:24px;justify-content:space-around;align-items:center;
+  background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+ .mtab a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--mu);text-decoration:none;min-width:56px}
+ .mtab a svg{width:22px;height:22px}.mtab a.on{color:var(--or)}
+}
+#mHome{margin:2px 0 0}
+.mh-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:10px;align-items:center;padding:14px;border-radius:26px;
+ background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,#F7931A 14%,transparent),transparent 60%),var(--card);border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.mh-clk{cursor:zoom-in}.mh-clk svg{width:100%;height:auto;display:block}
+.mh-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:20px;font-size:10.5px;font-weight:800;letter-spacing:.6px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);white-space:nowrap}
+.mh-time{font-size:44px;font-weight:800;color:var(--or);line-height:1;margin-top:10px;letter-spacing:-1px}
+.mh-mu{font-size:12px;color:var(--mu);margin-top:4px}.mh-mu b{color:var(--tx)}
+.mh-hv{font-size:12.5px;color:var(--tx);opacity:.85;margin-top:12px}
+.mh-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.mh-t{display:block;text-decoration:none;color:var(--tx);border-radius:18px;padding:12px;background:var(--card);border:1px solid var(--line)}
+.mh-t span{display:block;font-size:10px;letter-spacing:1.2px;color:var(--mu);font-weight:700}.mh-t b{display:block;font-size:16.5px;margin-top:6px;white-space:nowrap}.mh-t em{display:block;font-style:normal;font-size:11.5px;font-weight:700;margin-top:2px}
+.mh-sec{display:flex;justify-content:space-between;align-items:baseline;margin:20px 2px 10px}.mh-sec h3{margin:0;font-size:17px}.mh-sec a{font-size:13px;color:var(--or);font-weight:700;text-decoration:none}
+.mh-card{border-radius:22px;padding:16px;background:var(--card);border:1px solid var(--line)}
+.mh-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mh-trk{position:relative;height:24px;margin:16px 6px 8px}.mh-trk .r,.mh-trk .f{position:absolute;left:0;top:10px;height:5px;border-radius:3px}.mh-trk .r{right:0;background:var(--line)}.mh-trk .f{background:linear-gradient(90deg,#22c55e,#F7931A)}
+.mh-pt{position:absolute;top:6px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:var(--card);border:3px solid #64748b}.mh-pt.ok{background:#22c55e;border-color:#22c55e}.mh-pt.hit{border-color:#F7931A}
+.mh-me{position:absolute;top:1px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;border:5px solid #F7931A;box-shadow:0 0 0 6px rgba(247,147,26,.25)}
+.mh-lab{display:flex;justify-content:space-between;font-size:11px;color:var(--mu)}.mh-lab span{display:flex;flex-direction:column}.mh-lab .c{align-items:center}.mh-lab .r{align-items:flex-end}.mh-lab b{font-size:14px;color:var(--tx);margin-top:2px}
+.mh-msg{margin-top:12px;font-size:12.5px;color:#ea580c;background:color-mix(in srgb,#F7931A 11%,transparent);border-radius:12px;padding:9px 11px}
+html[data-theme="dark"] .mh-msg{color:#fdba74}
+.mh-cyc{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.mh-cyc::-webkit-scrollbar{display:none}
+.mh-cy{flex:0 0 132px;display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--tx);border-radius:18px;padding:12px;background:var(--card);border:1px solid var(--line)}
+.mh-cy b{font-size:17px}.mh-cy span{font-size:11.5px;color:var(--mu)}
 </style>
 </head>
 <body>
@@ -625,8 +661,10 @@ a.dm-hot{position:relative}a.dm-hot:after{content:"";position:absolute;top:4px;r
 
 <main class="wrap">
 <!-- ============ WAQTIGA (home) ============ -->
+<nav class="mtab" id="mTab"><a href="#saacadda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-t="n_clock">Saacad</span></a><a href="#wareegyada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Wareeg</span></a><a href="#signal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 18 0M12 12l4-4"/></svg><span>Signal</span></a><a href="#wallets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12h2"/></svg><span>Wallets</span></a><a href="#xisaabiye"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h2M13 11h2M9 15h2M13 15h2"/></svg><span>Xisaab</span></a></nav>
 <section class="page" id="p-saacadda">
 <div class="home-grid"><div class="home-main">
+  <div id="mHome"></div>
   <h1 class="strip" id="strip">…</h1>
   <div class="hero3">
     <div class="card frame" id="clockCard"><button class="pw-exp clk-exp" id="clkOpen" aria-label="open">⤢</button><div class="ch hideS"><div><p class="ct" data-t="k_clock">Saacadda wareegga</p><p class="cs" data-t="clk_s"></p></div></div>
@@ -1979,6 +2017,38 @@ function renderBotMeter(){const el=$("botMeter");if(!el)return;
     <p class="bm2-src">${L("Xaqiijin: toddobaad ku xirma qiime ka sarreeya Low × 1.20 → × 1.50","Confirmation: a weekly close above Low × 1.20 → × 1.50")}${/median/i.test(bot.src||"")?" · Median ("+String(bot.src).replace(/^Median · /,"")+")":""}</p>`;})()}
 `;
   const bc=$("btCard");if(bc){const tt=botTimeTable(bot);bc.style.display=tt?"":"none";bc.innerHTML=tt.replace('<p class="bt-h">','<p class="ct bt-h">')+`<p class="cs" style="margin-top:6px">${L("Xog taariikhi ah (3 wareeg) · ma aha talo maaliyadeed","Historical pattern (3 cycles) · not financial advice")}</p>`;}}
+
+/* ---------- phone home (≤700px): hero clock + 3 tiles + bottom card + cycles ---------- */
+function mhBottom(){const b=curBlock(),n=Math.floor(b/HALVING_BLOCKS),E=cycleEvents(n),bot=E.bot;let bc="";if(bot&&E.top){const lo=bot.p,c1=lo*CONF,c2=lo*CONF2,p=S.price,stage=bot.stage||(bot.status==="confirmed"?2:0),X=v=>clamp((v-lo)/(c2-lo),0,1)*100,pp=X(p),m1=X(c1);
+    const d=new Date(nowMs()),add=(7-d.getUTCDay())%7;let cls=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+add,23,59);if(cls<nowMs())cls+=7*DAY;const cs=dstr(cls).replace(/ \d{4}$/,"");
+    const goal=stage===0?c1:stage===1?c2:null,B=stage===2?[L("LA XAQIIJIYAY","CONFIRMED"),"var(--gr)"]:stage===1?[L("XAQIIJIN HORE","EARLY CONFIRMATION"),"var(--gr)"]:[L("LA TUHUNSAN","SUSPECTED"),"var(--ye)"];
+    const msg=!goal?L("✔ Labada heerba waa la gaaray","✔ Both levels reached"):p>=goal?L(`⏳ Sugaya xiritaanka ${cs} · ka sarreeya ${usd(goal)}`,`⏳ Waiting for the ${cs} close · above ${usd(goal)}`):L(`${pct((goal/p-1)*100)} ka dhiman ${usd(goal)} · xiritaanka ${cs}`,`${pct((goal/p-1)*100)} to ${usd(goal)} · close ${cs}`);
+    const pt=(l,cl)=>`<i class="mh-pt ${cl}" style="left:${l}%"></i>`;
+    bc=`<div class="mh-sec"><h3>${L("Bottom-ka wareeggan","This cycle's bottom")}</h3><a href="#" id="mhMore">${L("Faahfaahin","Details")} ›</a></div>
+    <div class="mh-card"><div class="mh-row"><span class="mh-pill" style="--c:${B[1]}">● ${B[0]}</span><span class="mh-mu">${L("Kalsooni","Confidence")} <b>${stage===2?8:stage===1?6:4}/10</b></span></div>
+      <div class="mh-trk"><div class="r"></div><div class="f" style="width:${stage===2?100:pp}%"></div>${pt(0,"ok")}${pt(m1,stage>=1?"ok":p>=c1?"hit":"")}${pt(100,stage>=2?"ok":"")}${stage<2?`<i class="mh-me" style="left:${pp}%"></i>`:""}</div>
+      <div class="mh-lab"><span>LOW<b style="color:var(--gr)">${usd(lo)}</b></span><span class="c">×1.20<b>${usd(c1)}</b></span><span class="r">×1.50<b>${usd(c2)}</b></span></div>
+      <div class="mh-msg">${msg}</div></div>`;}
+  return bc;}
+function renderMHome(){const el=$("mHome");if(!el||!M)return;
+  const b=curBlock(),n=Math.floor(b/HALVING_BLOCKS),h=(b-n*HALVING_BLOCKS)/HALVING_BLOCKS*24,[ph,pcol]=phaseOf(h,true),E=cycleEvents(n),bot=E.bot,sg=signals();
+  const dl=Math.max(0,Math.ceil((dateAt((n+1)*HALVING_BLOCKS)-nowMs())/DAY)),k=v=>v>=1e5?"$"+Math.round(v/1e3)+"K":v>=1e3?"$"+(v/1e3).toFixed(1).replace(/\.0$/,"")+"K":"$"+Math.round(v);
+  const chg=S.chg!=null?`<em style="color:${S.chg>=0?"var(--gr)":"var(--rd)"}">${pct(S.chg)}</em>`:`<em style="color:var(--mu)">${L("hadda","now")}</em>`;
+  el.dataset.n=n;const bc=mhBottom();
+    const cyc=M.ev.filter(c=>!c.bot.prov).slice(-3).map(c=>`<a class="mh-cy" href="#wareegyada"><b>${new Date(c.bot.t).getUTCFullYear()}</b><span>Top ${k(c.top.p)}</span><span style="color:var(--gr)">Low ${k(c.bot.p)} · ${Math.round((c.bot.p/c.top.p-1)*100)}%</span></a>`).join("");
+  el.innerHTML=`<div class="mh-hero"><div class="mh-clk" id="mhClk">${spiralSVG({clean:false})}</div>
+    <div><span class="mh-pill" style="--c:${pcol}">● ${t("ph_"+ph).toUpperCase()}</span><div class="mh-time">${hm(h)}</div><div class="mh-mu">${t("k_clock")}</div>
+      <div class="mh-hv">Halving ${n+1} · <b>${nf(dl)}</b> ${L("maalmood","days")}</div></div></div>
+    <div class="mh-tiles"><a class="mh-t" href="#saacadda" id="mhPrice"><span>BTC</span><b>${usd(S.price)}</b>${chg}</a>
+      <a class="mh-t" href="#signal"><span>SIGNAL</span><b>${sg.score} / 5</b><em style="color:${pcol}">${({rise:"Bull",top:"Top",fall:"Bear",bot:"Bottom",rec:L("Soo kabasho","Recovery")})[ph]}</em></a>
+      <a class="mh-t" href="#wareegyada"><span>LOW</span><b style="color:var(--gr)">${S.low?usd(S.low):"–"}</b><em style="color:var(--mu)">${S.ath?pct((S.low/S.ath-1)*100,0)+" ATH":""}</em></a></div>
+    <div id="mhB">${bc}</div><div class="mh-sec"><h3>${L("Wareegyada","Cycles")}</h3><a href="#wareegyada">${L("Dhammaan","All")} ›</a></div><div class="mh-cyc">${cyc}</div>`;
+  const sv=$("mhClk").querySelector("svg");if(sv)declutter(sv);
+  $("mhClk").onclick=()=>{const o=$("clkOpen");o&&o.click();};
+  mhWire();}
+function mhWire(){const mm=$("mhMore");if(mm)mm.onclick=e=>{e.preventDefault();const bm=$("botMeter");bm.classList.toggle("mshow");if(bm.classList.contains("mshow"))bm.scrollIntoView({behavior:"smooth",block:"start"});};}
+function mhLive(){const el=$("mHome");if(!el||!el.firstChild)return;const t1=$("mhPrice");if(t1){t1.querySelector("b").textContent=usd(S.price);const em=t1.querySelector("em");if(em&&S.chg!=null){em.textContent=pct(S.chg);em.style.color=S.chg>=0?"var(--gr)":"var(--rd)";}}
+  const B=$("mhB");if(B){B.innerHTML=mhBottom();mhWire();}}
 /* how many months each bottom needed until it was confirmed (first weekly close ≥ Low×1.20 and ≥ Low×1.50) – all from the weekly candles */
 function confWeek(b,k){const t0=monday(evT(b));for(const w of S.weekly){if(w.t<=t0)continue; /* same rule as the live signal: a weekly close AFTER the week of the low */if(w.t+7*DAY>nowMs())break;if(w.c>=b.p*k)return w.t+6*DAY;}return null;}
 function botTimeTable(cur){const mo=(a,b)=>(b-a)/DAY/30.44,f=x=>x.toFixed(1).replace(/\.0$/,""),bil=L("bil","mo"),dd=(a,b)=>`<span class="bt-d">${nf(Math.round((b-a)/DAY))} ${L("maalmood","days")}</span>`;
@@ -2251,7 +2321,7 @@ const CD=[];
 function renderDash(){
   const b=curBlock(),n=Math.floor(b/HALVING_BLOCKS),base=n*HALVING_BLOCKS,h=(b-base)/HALVING_BLOCKS*24;
   const hms=halvingMs(n),days=(nowMs()-hms)/DAY,[ph,col]=phaseOf(h,true),F=forecast();
-  $("clock").innerHTML=spiralSVG();declutter($("clock").querySelector("svg"));renderBotMeter();try{renderSide();}catch(e){console.error(e)}$("clock").classList.toggle("clk-mini",window.matchMedia("(max-width:700px)").matches);
+  $("clock").innerHTML=spiralSVG();declutter($("clock").querySelector("svg"));renderBotMeter();try{renderMHome();}catch(e){console.error(e)}try{renderSide();}catch(e){console.error(e)}$("clock").classList.toggle("clk-mini",window.matchMedia("(max-width:700px)").matches);
   $("fClock").textContent=`${L("Saacad","Time")} = (${nf(b)} − ${nf(base)}) ÷ 210,000 × 24 = ${h.toFixed(2)} → ${hm(h)}`;
   $("clkLeg").innerHTML="";
   $("clock").onclick=()=>clockModal(true);renderClockModal();
@@ -2712,14 +2782,14 @@ function pcSocket(){if(PC.ws)return;try{const ws=new WebSocket("wss://ws-feed.ex
   ws.onmessage=m=>{try{const d=JSON.parse(m.data);if(d.type!=="ticker"||!d.price)return;const px=+d.price;
     if(S.pxBy){const o=Object.entries(S.pxBy).filter(x=>x[0]!=="Coinbase").map(x=>x[1]);if(o.length&&Math.abs(px/med(o)-1)>0.015)return;} // ignore a bad tick
     S.price=px;if(+d.open_24h)S.chg=(px/+d.open_24h-1)*100;S.liveP=true;S.srcP="Coinbase · live";S.tP=nowMs();
-    if(nowMs()-lastPI>1000){lastPI=nowMs();pcLive();renderLive();try{renderBotMeter();if($("p-maalgashi").classList.contains("on")&&!(document.activeElement&&/^icM|icN$/.test(document.activeElement.id)))invCalc();}catch(e){}}}catch(e){}};
+    if(nowMs()-lastPI>1000){lastPI=nowMs();pcLive();renderLive();try{renderBotMeter();mhLive();if($("p-maalgashi").classList.contains("on")&&!(document.activeElement&&/^icM|icN$/.test(document.activeElement.id)))invCalc();}catch(e){}}}catch(e){}};
   ws.onclose=()=>{PC.ws=null;setTimeout(pcSocket,10000);};}catch(e){}}
 
 /* ---------------- router & boot ---------------- */
 const PAGES=["saacadda","maalgashi","wareegyada","signal","wallets","xisaabiye","qaacidada","kaydka","ku-saabsan","privacy","terms"];
 function route(){let p=(location.hash||"#saacadda").slice(1);if(!PAGES.includes(p))p="saacadda";
   document.querySelectorAll(".page").forEach(s=>s.classList.toggle("on",s.id==="p-"+p));
-  document.querySelectorAll("#tabs a,#drawer a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+p));
+  document.querySelectorAll("#tabs a,#drawer a,#mTab a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+p));
   document.body.classList.remove("menu");window.scrollTo(0,0);
   requestAnimationFrame(()=>{try{
     if(p==="saacadda")mkPrice();if(p==="wareegyada"){mkWeekly();mkDD();mkOv();}if(p==="qaacidada")mkOsc();
