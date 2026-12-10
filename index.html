@@ -2066,14 +2066,17 @@ async function snapCard(card,btn){
     let tmp=null;const tgt=card;
     /* live price chart (lightweight-charts canvas) → swap in a real picture of it, html-to-image cannot copy it on phones */
     const pw=(typeof PC!=="undefined"&&PC.W||[]).find(w=>card.contains(w.el));
-    if(pw){const host=pw.el.querySelector(".pw-chart"),im=new Image();pw.c.applyOptions({watermark:{visible:false}});im.src=pw.c.takeScreenshot().toDataURL("image/png");pw.c.applyOptions({watermark:{visible:true}});try{await im.decode();}catch(e){}
-      im.className="pw-shot";im.style.cssText="position:absolute;inset:0;width:100%;height:100%;z-index:0";host.parentNode.insertBefore(im,host);host.style.visibility="hidden";tmp={remove(){im.remove();host.style.visibility="";}};}
+    let pwShot=null;
+    if(pw){const host=pw.el.querySelector(".pw-chart"),cr=card.getBoundingClientRect(),hr=host.getBoundingClientRect();pw.c.applyOptions({watermark:{visible:false}});
+      pwShot={cv:pw.c.takeScreenshot(),x:hr.left-cr.left,y:hr.top-cr.top,w:hr.width,h:hr.height,cw:card.offsetWidth};pw.c.applyOptions({watermark:{visible:true}});
+      host.style.visibility="hidden";tmp={remove(){host.style.visibility="";}};}
     /* narrow text cards (phone): lay them out wider so the picture is not a thin strip */
     const nar=!meta.clock&&!pw&&card.offsetWidth<600&&!card.querySelector("canvas");let oldW=null;
     if(nar){oldW=card.style.cssText;const wide=card.classList.contains("sgx")||card.id==="btCard"||card.id==="botMeter";card.style.width=(card.id==="btCard"||card.id==="botMeter")?"1180px":wide?"1120px":"620px";card.style.maxWidth="none";if(wide)card.classList.add("snapw");await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));}
     const wk=!!card.querySelector("#chWeekly");chK=Object.keys(charts).find(k=>charts[k]&&charts[k].c&&card.contains(charts[k].c.chartElement&&charts[k].c.chartElement()));if(chK){const cv=await snapChartImage(card,meta,charts[chK],tk);await saveSnap(cv,card);return;}
     const png=meta.clock?await svgCanvas(declutterStr(spiralSVG({clean:true})),1500):await htmlToImage.toCanvas(tgt,{pixelRatio:Math.min(meta.clock?1.6:3,Math.sqrt(8e6/Math.max(1,card.offsetWidth*card.offsetHeight))),backgroundColor:meta.clock?null:getComputedStyle(card).backgroundColor,skipFonts:true,
-      filter:n=>!(n.classList&&(SNAP_SKIP.some(k=>n.classList.contains(k))||(pw&&n.classList.contains("pw-chart"))))&&!(n.id&&["clkLive","clkLeg","clkSeg2","clkList","sgUpd"].includes(n.id))&&!(n.tagName==="TABLE"&&card.classList.contains("cm"))});
+      filter:n=>!(n.classList&&(SNAP_SKIP.some(k=>n.classList.contains(k))||(pw&&n.classList.contains("pw-chart"))||(pw&&n.classList.contains("dot"))))&&!(n.id&&["clkLive","clkLeg","clkSeg2","clkList","sgUpd"].includes(n.id))&&!(n.tagName==="TABLE"&&card.classList.contains("cm"))});
+    if(pwShot){const k=png.width/pwShot.cw;png.getContext("2d").drawImage(pwShot.cv,pwShot.x*k,pwShot.y*k,pwShot.w*k,pwShot.h*k);} /* draw the live chart straight onto the picture (Safari drops canvas/img inside html-to-image) */
     if(tmp)tmp.remove();if(nar){card.style.cssText=oldW;card.classList.remove("snapw");}
     const tall=png.height/png.width>0.8,W=tall?1440:2400,H=tall?1800:1350,P=tall?80:112,F=cs.fontFamily;
     const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
