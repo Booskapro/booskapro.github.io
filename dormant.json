@@ -2678,18 +2678,12 @@
    "px": 43166
   }
  ],
- "last": 979844,
- "cur": {
-  "h": 979845,
-  "hash": "00000000000000000001a4f75ca6f7f2dec27ba6c7da25acdad716086d86f128",
-  "time": 1797093164000,
-  "n": 8522,
-  "start": 8025
- },
+ "last": 979845,
+ "cur": null,
  "ok": true,
  "err": null,
- "updated": "2026-12-12T16:39:39.870Z",
- "calls": 600,
+ "updated": "2026-12-12T16:50:11.125Z",
+ "calls": 207,
  "since": "2026-12-05T20:57:10.278Z",
  "sent": [
   "77aa21250ef96a667280bbed690f599f234de73c39c0d833fe363f5a135bbf9b:a09ce9694d0bd4bd657c46b94620a366b4a26b4b2f3834fe276f4dbc914ad76d",
