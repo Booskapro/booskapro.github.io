@@ -1,8 +1,8 @@
 {
- "lastWrite": "2026-12-19T06:11:55.452Z",
- "lastRun": "2026-12-19T06:11:55.452Z",
- "block": 980757,
- "price": 47083,
+ "lastWrite": "2026-12-19T07:14:28.232Z",
+ "lastRun": "2026-12-19T07:14:28.232Z",
+ "block": 980765,
+ "price": 47064,
  "sources": {
   "block": "mempool.space",
   "price": "Median · Coinbase, Kraken, Bitstamp"
