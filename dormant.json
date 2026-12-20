@@ -3134,12 +3134,12 @@
    "px": 43166
   }
  ],
- "last": 980893,
+ "last": 980895,
  "cur": null,
- "ok": false,
- "err": "mempool.space /blocks/tip/height",
- "updated": "2026-12-20T07:01:24.716Z",
- "calls": 3,
+ "ok": true,
+ "err": null,
+ "updated": "2026-12-20T07:12:04.751Z",
+ "calls": 493,
  "since": "2026-12-05T20:57:10.278Z",
  "sent": [
   "77aa21250ef96a667280bbed690f599f234de73c39c0d833fe363f5a135bbf9b:a09ce9694d0bd4bd657c46b94620a366b4a26b4b2f3834fe276f4dbc914ad76d",
