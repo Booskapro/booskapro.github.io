@@ -3134,18 +3134,12 @@
    "px": 43166
   }
  ],
- "last": 980911,
- "cur": {
-  "h": 980912,
-  "hash": "00000000000000000001215cda883305caf54fe0355d96192f64d6608a53eb8e",
-  "time": 1797762758000,
-  "n": 7282,
-  "start": 1125
- },
- "ok": false,
- "err": "mempool.space /blocks/tip/height",
- "updated": "2026-12-20T10:43:02.670Z",
- "calls": 3,
+ "last": 980912,
+ "cur": null,
+ "ok": true,
+ "err": null,
+ "updated": "2026-12-20T10:53:19.641Z",
+ "calls": 301,
  "since": "2026-12-05T20:57:10.278Z",
  "sent": [
   "77aa21250ef96a667280bbed690f599f234de73c39c0d833fe363f5a135bbf9b:a09ce9694d0bd4bd657c46b94620a366b4a26b4b2f3834fe276f4dbc914ad76d",
