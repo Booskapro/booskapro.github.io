@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-30T11:18:20.643Z",
+ "updated": "2026-12-30T12:21:26.128Z",
  "note": "Booska Cycle Clock event log. Never delete entries; superseded ones get status 'broken'.",
  "events": [
   {
