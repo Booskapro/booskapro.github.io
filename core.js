@@ -293,7 +293,7 @@ function verifyBottom(cands,src,o){o=o||{};const N=o.now||nowMs(),tops=evList("t
   const from=Math.max(top?dayOf(evT(top))+DAY:0,cands[0].t);if(top&&cands[0].t>dayOf(evT(bot)))return null; // data must cover the low
   let m=null;for(const c of cands)if(c.t>=from&&c.t<=N&&(!m||c.l<m.l))m=c;if(!m)return null;
   const p=Math.round(m.l),t=iso(m.t);
-  if(bot.p===p&&bot.src===src)return null;
+  if(bot.p===p)return null;const nx=x=>(String(x||"").match(/Coinbase|Kraken|Bitstamp/g)||[]).length;if(nx(src)<nx(bot.src))return null; // never let fewer exchanges overwrite the low
   if(bot.status==="confirmed"&&p<bot.p*(1-NEW_EXT))return null; // a broken confirmed low is handled by detectEvents
   (bot.revisions=bot.revisions||[]).push({t:bot.t,p:bot.p,src:bot.src||"?",until:isoT(N)});
   bot.p=p;if(!String(bot.t).startsWith(t))bot.t=t,bot.precision="day";bot.src=src;bot.updatedAt=isoT(N);delete bot.note;
