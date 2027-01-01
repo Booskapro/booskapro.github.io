@@ -3310,10 +3310,10 @@
   "n": 3169,
   "start": 3075
  },
- "ok": true,
- "err": null,
- "updated": "2027-01-01T17:12:29.743Z",
- "calls": 37,
+ "ok": false,
+ "err": "mempool.space /blocks/tip/height",
+ "updated": "2027-01-01T17:21:11.227Z",
+ "calls": 3,
  "since": "2026-12-05T20:57:10.278Z",
  "sent": [
   "77aa21250ef96a667280bbed690f599f234de73c39c0d833fe363f5a135bbf9b:a09ce9694d0bd4bd657c46b94620a366b4a26b4b2f3834fe276f4dbc914ad76d",
