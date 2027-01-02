@@ -4,6 +4,7 @@
 //  - events.json   : halvings, tops, bottoms (suspected → confirmed; revisions kept)
 //  - history.csv   : one row per UTC day (today's row is updated until the day ends)
 //  - status.json   : last run
+//  - newyear.json  : Bitcoin price on 1 January of every year (from 2028, written once per year)
 import fs from "node:fs";
 import vm from "node:vm";
 import path from "node:path";
@@ -88,6 +89,28 @@ const csvRow = header.map(c => (row[c] ?? "")).join(",");
 const idx = lines.findIndex((l, i) => i > 0 && l.startsWith(row.date + ","));
 const rowIsNew = idx < 0;
 if (rowIsNew) lines.push(csvRow); else lines[idx] = csvRow;
+
+// 6b) New Year: Bitcoin price at 00:00 UTC on 1 January (= the 31 Dec daily close, median of 3 exchanges).
+//     2011–2027 come from the published list inside the website; from 2028 on the robot stores each year once.
+const nyPath = D("newyear.json");
+const ny = readJSON("newyear.json", { note: "Bitcoin price at 00:00 UTC on 1 January (31 Dec daily close, median Coinbase · Kraken · Bitstamp). 2011–2027 are built into the website.", years: {} });
+let nyChanged = false;
+const thisYear = new Date(now).getUTCFullYear();
+for (let y = 2028; y <= thisYear; y++) {
+  if (ny.years[y]) continue;
+  const dec31 = Date.UTC(y - 1, 11, 31);
+  const c = candles.find(k => k.t === dec31 && k.t + 864e5 <= now);
+  if (c) { ny.years[y] = { p: +c.c.toFixed(2), t: X.isoT(dec31 + 864e5), src: "daily close 31 Dec · " + (candleSrc || "exchanges") }; nyChanged = true; }
+  else if (y === thisYear && now - Date.UTC(y, 0, 1) < 3 * 3600e3 && S.price > 0) {
+    // no closed candle yet in the first hours of the year: keep the live price, the daily close replaces it later
+    ny.years[y] = { p: Math.round(S.price), t: X.isoT(now), src: "live " + (S.srcP || ""), provisional: true }; nyChanged = true;
+  }
+}
+for (const [y, v] of Object.entries(ny.years)) if (v.provisional) {
+  const c = candles.find(k => k.t === Date.UTC(+y - 1, 11, 31) && k.t + 864e5 <= now);
+  if (c) { ny.years[y] = { p: +c.c.toFixed(2), t: X.isoT(Date.UTC(+y, 0, 1)), src: "daily close 31 Dec · " + (candleSrc || "exchanges") }; nyChanged = true; }
+}
+if (nyChanged || !fs.existsSync(nyPath)) { ny.updated = X.isoT(now); fs.writeFileSync(nyPath, JSON.stringify(ny, null, 1)); console.log("newyear.json", ny.years); }
 
 // 7) write – events immediately; otherwise at most once an hour (keeps the repository small)
 const eventsChanged = JSON.stringify(S.events) !== before;
