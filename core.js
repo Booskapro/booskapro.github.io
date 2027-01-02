@@ -145,7 +145,7 @@ function buildModel(){
   const tr=(ms,p=pl)=>Math.pow(10,p.a+p.b*Math.log10(Math.max(.05,blockAt(ms)/HALVING_BLOCKS)));
   const hd=n=>dayOf(HALV[n].t),hrs=(ms,n)=>(blockAt(ms)-n*HALVING_BLOCKS)/HALVING_BLOCKS*24;
   const ev=cyclesFromEvents();
-  ev.forEach(c=>{for(const e of[c.top,c.bot]){e.h=hrs(e.t,c.n);e.hm=hm(e.h);e.days=Math.round((e.t-hd(c.n))/DAY);}});
+  ev.forEach(c=>{for(const e of[c.top,c.bot]){e.h=hrs(e.t,c.n);e.hm=hm(e.h);e.days=Math.round((dayOf(e.t)-hd(c.n))/DAY); /* calendar days (UTC) – same rule as the site */}});
   // history only: a bottom that is still "suspected" must not define the windows it is judged by
   const cyc=ev.filter(c=>c.n>=2),cycB=cyc.filter(c=>!c.bot.prov),topD=cyc.map(c=>c.top.days),botD=cycB.map(c=>c.bot.days);
   const loo=a=>a.map((x,i)=>Math.abs(x-mean(a.filter((_,j)=>j!==i))));
